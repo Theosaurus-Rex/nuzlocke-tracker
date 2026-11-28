@@ -253,6 +253,87 @@ describe("hooks", () => {
   });
 });
 
+const pikachuRoutes = {
+  "/pokemon?limit=100000": {
+    results: [
+      ...extendedSpeciesIndex.results,
+      { name: "pikachu", url: "https://pokeapi.co/api/v2/pokemon/25/" },
+      { name: "raichu", url: "https://pokeapi.co/api/v2/pokemon/26/" },
+      { name: "pichu", url: "https://pokeapi.co/api/v2/pokemon/172/" },
+      { name: "pikachu-rock-star", url: "https://pokeapi.co/api/v2/pokemon/10080/" },
+    ],
+  },
+  "/pokemon-species/172": {
+    id: 172,
+    name: "pichu",
+    evolution_chain: { url: "https://pokeapi.co/api/v2/evolution-chain/10/" },
+  },
+  "/pokemon-species/25": {
+    id: 25,
+    name: "pikachu",
+    evolution_chain: { url: "https://pokeapi.co/api/v2/evolution-chain/10/" },
+  },
+  "/evolution-chain/10": {
+    id: 10,
+    chain: {
+      species: { name: "pichu", url: "https://pokeapi.co/api/v2/pokemon-species/172/" },
+      evolves_to: [
+        {
+          species: { name: "pikachu", url: "https://pokeapi.co/api/v2/pokemon-species/25/" },
+          evolution_details: [{ gender: null }],
+          evolves_to: [
+            {
+              species: { name: "raichu", url: "https://pokeapi.co/api/v2/pokemon-species/26/" },
+              evolution_details: [{ gender: null }],
+              evolves_to: [],
+            },
+          ],
+        },
+      ],
+    },
+  },
+};
+
+describe("Pikachu dress-up forms", () => {
+  it("share Pikachu's line, so a costume and a plain Pikachu are dupes", async () => {
+    stubWithEvolutions(pikachuRoutes);
+    const { result } = renderHook(() => useEvolutionLine("Pikachu (Rock Star)"), {
+      wrapper: wrapper(testClient()),
+    });
+    await waitFor(() => expect(result.current).toBeDefined());
+    expect(result.current).toEqual(
+      expect.arrayContaining(["pikachu", "raichu", "pichu", "pikachu-rock-star"]),
+    );
+  });
+
+  it("put the costume in the line of a plain Pikachu", async () => {
+    stubWithEvolutions(pikachuRoutes);
+    const { result } = renderHook(() => useEvolutionLine("pichu"), {
+      wrapper: wrapper(testClient()),
+    });
+    await waitFor(() => expect(result.current).toBeDefined());
+    expect(result.current).toContain("pikachu-rock-star");
+  });
+
+  it("do not evolve", async () => {
+    stubWithEvolutions(pikachuRoutes);
+    const { result } = renderHook(() => useNextEvolutions("Pikachu (Rock Star)"), {
+      wrapper: wrapper(testClient()),
+    });
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    expect(result.current.data).toEqual([]);
+  });
+
+  it("are not offered when Pichu evolves", async () => {
+    stubWithEvolutions(pikachuRoutes);
+    const { result } = renderHook(() => useNextEvolutions("pichu"), {
+      wrapper: wrapper(testClient()),
+    });
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    expect(result.current.data).toEqual([{ id: 25, name: "pikachu" }]);
+  });
+});
+
 describe("useEvolutionLine", () => {
   it("includes the base line and regional forms for a regional form", async () => {
     stubWithEvolutions();

@@ -1,7 +1,7 @@
 import type { Gender } from "@/domain/types";
 import { isType, type Type } from "@/game/types";
 
-import { FIRST_ALTERNATE_FORM_ID, regionalForm } from "./forms";
+import { FIRST_ALTERNATE_FORM_ID, isPickableForm } from "./forms";
 import { GENERATION_NUMBER, VERSION_GROUP_GENERATION } from "./generations";
 import type { IndexEntry, Move, PastMoveValue, PastTypes, Species } from "./model";
 
@@ -88,7 +88,7 @@ function toIndex(raw: RawIndex): IndexEntry[] {
 
 export function toSpeciesIndex(raw: RawIndex): IndexEntry[] {
   return toIndex(raw).filter(
-    (entry) => entry.id < FIRST_ALTERNATE_FORM_ID || regionalForm(entry.name) !== null,
+    (entry) => entry.id < FIRST_ALTERNATE_FORM_ID || isPickableForm(entry.name),
   );
 }
 

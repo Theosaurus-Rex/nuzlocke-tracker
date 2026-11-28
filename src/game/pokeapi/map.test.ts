@@ -38,6 +38,37 @@ describe("toSpeciesIndex", () => {
   });
 });
 
+describe("toSpeciesIndex dress-up forms", () => {
+  const url = (id: number) => `https://pokeapi.co/api/v2/pokemon/${String(id)}/`;
+  const raw = (entries: [number, string][]) => ({
+    results: entries.map(([id, name]) => ({ name, url: url(id) })),
+  });
+
+  it("keeps the six Pikachu costumes", () => {
+    const costumes: [number, string][] = [
+      [10080, "pikachu-rock-star"],
+      [10081, "pikachu-belle"],
+      [10082, "pikachu-pop-star"],
+      [10083, "pikachu-phd"],
+      [10084, "pikachu-libre"],
+      [10085, "pikachu-cosplay"],
+    ];
+    expect(toSpeciesIndex(raw(costumes)).map((e) => e.name)).toEqual(costumes.map(([, n]) => n));
+  });
+
+  it("drops caps, starter, gmax, totem and Zen Mode", () => {
+    const dropped: [number, string][] = [
+      [10094, "pikachu-original-cap"],
+      [10100, "pikachu-world-cap"],
+      [10148, "pikachu-starter"],
+      [10199, "pikachu-gmax"],
+      [10121, "raticate-totem-alola"],
+      [10017, "darmanitan-zen"],
+    ];
+    expect(toSpeciesIndex(raw(dropped))).toEqual([]);
+  });
+});
+
 describe("toMoveIndex", () => {
   it("reads ids from the url and sorts by id", () => {
     expect(toMoveIndex(moveIndexFixture).map((m) => m.id)).toEqual([22, 33, 204, 450]);

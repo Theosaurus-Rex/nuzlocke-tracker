@@ -3,7 +3,7 @@ import { useQueries, useQuery, type QueryClient } from "@tanstack/react-query";
 import type { Gender } from "@/domain/types";
 
 import { fetchJson, PokeApiError } from "./client";
-import { baseSpeciesId, expandNextStages } from "./forms";
+import { baseSpeciesId, expandNextStages, isDressUpForm } from "./forms";
 import {
   evolutionLine,
   idFromUrl,
@@ -156,7 +156,7 @@ export function useNextEvolutions(
       ? undefined
       : findByName(entries, speciesName, speciesDisplayName);
   const id =
-    entries === undefined || current === undefined
+    entries === undefined || current === undefined || isDressUpForm(current.name)
       ? null
       : (baseSpeciesId(entries, current) ?? null);
 

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { baseSpeciesId, expandNextStages, regionalForm } from "./forms";
+import {
+  baseSpeciesId,
+  expandNextStages,
+  isDressUpForm,
+  isPickableForm,
+  regionalForm,
+} from "./forms";
 import type { IndexEntry } from "./model";
 
 const index: IndexEntry[] = [
@@ -15,6 +21,11 @@ const index: IndexEntry[] = [
   { id: 555, name: "darmanitan-standard" },
   { id: 122, name: "mr-mime" },
   { id: 863, name: "perrserker" },
+  { id: 25, name: "pikachu" },
+  { id: 26, name: "raichu" },
+  { id: 172, name: "pichu" },
+  { id: 10080, name: "pikachu-rock-star" },
+  { id: 10083, name: "pikachu-phd" },
   { id: 10101, name: "sandshrew-alola" },
   { id: 10102, name: "sandslash-alola" },
   { id: 10107, name: "meowth-galar" },
@@ -93,5 +104,46 @@ describe("expandNextStages", () => {
   it("offers a base species' stages with their regional forms", () => {
     const next = expandNextStages(index, entry("sandshrew"), [28]);
     expect(names(next)).toEqual(["sandslash", "sandslash-alola"]);
+  });
+});
+
+const DRESS_UP = [
+  "pikachu-rock-star",
+  "pikachu-belle",
+  "pikachu-pop-star",
+  "pikachu-phd",
+  "pikachu-libre",
+  "pikachu-cosplay",
+];
+
+describe("dress-up forms", () => {
+  it("recognises the six Pikachu costumes", () => {
+    for (const name of DRESS_UP) expect(isDressUpForm(name), name).toBe(true);
+    for (const name of DRESS_UP) expect(isPickableForm(name), name).toBe(true);
+  });
+
+  it("leaves out caps, starter, gmax, totem and Zen Mode", () => {
+    const rejected = [
+      "pikachu",
+      "pikachu-original-cap",
+      "pikachu-hoenn-cap",
+      "pikachu-world-cap",
+      "pikachu-partner-cap",
+      "pikachu-starter",
+      "pikachu-gmax",
+      "raticate-totem-alola",
+      "darmanitan-zen",
+      "darmanitan-galar-zen",
+    ];
+    for (const name of rejected) expect(isPickableForm(name), name).toBe(false);
+  });
+
+  it("resolves to Pikachu's id", () => {
+    expect(baseSpeciesId(index, entry("pikachu-rock-star"))).toBe(25);
+    expect(baseSpeciesId(index, entry("pikachu-phd"))).toBe(25);
+  });
+
+  it("is not offered as a next stage of Pichu", () => {
+    expect(names(expandNextStages(index, entry("pichu"), [25]))).toEqual(["pikachu"]);
   });
 });
