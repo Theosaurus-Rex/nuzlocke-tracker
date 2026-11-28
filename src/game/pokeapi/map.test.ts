@@ -73,8 +73,35 @@ describe("toSpecies", () => {
     expect(toSpecies(pokemonFixtures.chikorita!).sprites).toEqual({
       still: "https://sprites.test/still/152.png",
       stillShiny: "https://sprites.test/still/shiny/152.png",
+      stillFemale: null,
+      stillShinyFemale: null,
       icon: "https://sprites.test/icon/152.png",
+      iconFemale: null,
     });
+  });
+
+  it("reads the female still, shiny still and icon", () => {
+    expect(toSpecies(pokemonFixtures.pyroar!).sprites).toMatchObject({
+      stillFemale: "https://sprites.test/still/female/668.png",
+      stillShinyFemale: null,
+      iconFemale: "https://sprites.test/icon/female/668.png",
+    });
+    expect(toSpecies(pokemonFixtures.pikachu!).sprites.stillShinyFemale).toBe(
+      "https://sprites.test/still/shiny/female/25.png",
+    );
+  });
+
+  it("reads a Gen 8 female icon when there is no Gen 7 one", () => {
+    const raw = {
+      ...pokemonFixtures.pidgey!,
+      sprites: {
+        front_default: "x",
+        versions: {
+          "generation-viii": { icons: { front_female: "https://sprites.test/i8f.png" } },
+        },
+      },
+    };
+    expect(toSpecies(raw).sprites.iconFemale).toBe("https://sprites.test/i8f.png");
   });
 
   it("maps a missing icon or shiny sprite to null", () => {
@@ -86,7 +113,10 @@ describe("toSpecies", () => {
     expect(toSpecies(pokemonFixtures.geodude!).sprites).toEqual({
       still: null,
       stillShiny: null,
+      stillFemale: null,
+      stillShinyFemale: null,
       icon: null,
+      iconFemale: null,
     });
   });
 

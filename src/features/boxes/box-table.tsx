@@ -94,6 +94,7 @@ export function BoxTable({
             <SpeciesSprite
               speciesId={row.original.speciesId}
               shiny={row.original.shiny}
+              gender={row.original.gender}
               size={40}
               variant="icon"
             />

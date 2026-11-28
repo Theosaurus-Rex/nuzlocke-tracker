@@ -33,6 +33,8 @@ export interface RawIndex {
 interface RawSpritePair {
   front_default?: string | null;
   front_shiny?: string | null;
+  front_female?: string | null;
+  front_shiny_female?: string | null;
 }
 
 export interface RawPokemon {
@@ -120,9 +122,15 @@ export function toSpecies(raw: RawPokemon): Species {
     sprites: {
       still: raw.sprites?.front_default ?? null,
       stillShiny: raw.sprites?.front_shiny ?? null,
+      stillFemale: raw.sprites?.front_female ?? null,
+      stillShinyFemale: raw.sprites?.front_shiny_female ?? null,
       icon:
         raw.sprites?.versions?.["generation-vii"]?.icons?.front_default ??
         raw.sprites?.versions?.["generation-viii"]?.icons?.front_default ??
+        null,
+      iconFemale:
+        raw.sprites?.versions?.["generation-vii"]?.icons?.front_female ??
+        raw.sprites?.versions?.["generation-viii"]?.icons?.front_female ??
         null,
     },
   };

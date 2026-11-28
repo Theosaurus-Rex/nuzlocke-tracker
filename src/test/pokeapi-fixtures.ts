@@ -18,14 +18,29 @@ function slot(n: number, type: string) {
 
 const SPRITES = "https://sprites.test";
 
-function sprites(id: number, parts: { shiny?: boolean; icon?: boolean; icon8?: boolean }) {
+function sprites(
+  id: number,
+  parts: {
+    shiny?: boolean;
+    icon?: boolean;
+    icon8?: boolean;
+    female?: boolean;
+    shinyFemale?: boolean;
+    iconFemale?: boolean;
+  },
+) {
   const n = String(id);
   return {
     front_default: `${SPRITES}/still/${n}.png`,
     front_shiny: parts.shiny ? `${SPRITES}/still/shiny/${n}.png` : null,
+    front_female: parts.female ? `${SPRITES}/still/female/${n}.png` : null,
+    front_shiny_female: parts.shinyFemale ? `${SPRITES}/still/shiny/female/${n}.png` : null,
     versions: {
       "generation-vii": {
-        icons: { front_default: parts.icon ? `${SPRITES}/icon/${n}.png` : null },
+        icons: {
+          front_default: parts.icon ? `${SPRITES}/icon/${n}.png` : null,
+          front_female: parts.iconFemale ? `${SPRITES}/icon/female/${n}.png` : null,
+        },
       },
       "generation-viii": {
         icons: { front_default: parts.icon8 ? `${SPRITES}/icon8/${n}.png` : null },
@@ -114,6 +129,20 @@ export const pokemonFixtures: Record<string, RawPokemon> = {
     types: [slot(1, "grass")],
     past_types: [],
     sprites: sprites(152, { shiny: true, icon: true, icon8: true }),
+  },
+  pyroar: {
+    id: 668,
+    name: "pyroar",
+    types: [slot(1, "fire"), slot(2, "normal")],
+    past_types: [],
+    sprites: sprites(668, { shiny: true, icon: true, female: true, iconFemale: true }),
+  },
+  pikachu: {
+    id: 25,
+    name: "pikachu",
+    types: [slot(1, "electric")],
+    past_types: [],
+    sprites: sprites(25, { shiny: true, female: true, shinyFemale: true }),
   },
   bellsprout: {
     id: 69,

@@ -29,7 +29,13 @@ export function BoxRowList({ mons, fields, onEdit }: BoxRowListProps): ReactNode
             key={mon.id}
             className="relative flex items-center gap-3 border-b border-muted p-3 last:border-b-0"
           >
-            <SpeciesSprite speciesId={mon.speciesId} shiny={mon.shiny} size={40} variant="icon" />
+            <SpeciesSprite
+              speciesId={mon.speciesId}
+              shiny={mon.shiny}
+              gender={mon.gender}
+              size={40}
+              variant="icon"
+            />
             <div className="min-w-0 flex-1 break-words">
               <Typography as="p" variant="title">
                 {title}

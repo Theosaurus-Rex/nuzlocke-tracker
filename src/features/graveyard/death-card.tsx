@@ -46,6 +46,7 @@ export function DeathCard({
         <SpeciesSprite
           speciesId={mon.speciesId}
           shiny={mon.shiny}
+          gender={mon.gender}
           size={64}
           className="size-10! grayscale md:row-span-2 md:size-16!"
         />

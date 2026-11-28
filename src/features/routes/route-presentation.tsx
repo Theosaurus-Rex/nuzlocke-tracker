@@ -28,6 +28,7 @@ export function RowSprite({ row, size }: { row: RouteRow; size: number }): React
     <SpeciesSprite
       speciesId={rowSpeciesId(row)}
       shiny={row.mon?.shiny ?? false}
+      gender={row.mon?.gender}
       size={size}
       variant="icon"
       className={faded ? "opacity-50" : undefined}
