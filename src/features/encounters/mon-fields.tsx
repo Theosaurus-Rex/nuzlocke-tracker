@@ -3,20 +3,13 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Typography } from "@/components/typography";
 import type { Gender } from "@/domain/types";
-import { natures } from "@/game/natures";
 import { cn } from "@/lib/utils";
 
 import { AbilityPicker } from "./ability-picker";
 import { ItemPicker } from "./item-picker";
+import { NaturePicker } from "./nature-picker";
 
 const GENDERS: { value: Gender; label: string }[] = [
   { value: "male", label: "Male" },
@@ -136,18 +129,11 @@ export function NatureField({ id, value, onChange }: NatureFieldProps): ReactNod
       <Typography as="label" variant="eyebrow" htmlFor={id} className="mb-1 block">
         Nature
       </Typography>
-      <Select value={value} onValueChange={(nextValue) => onChange(nextValue)}>
-        <SelectTrigger id={id} className="w-full">
-          <SelectValue placeholder="Select a nature" />
-        </SelectTrigger>
-        <SelectContent>
-          {natures.map((option) => (
-            <SelectItem key={option.name} value={option.name}>
-              {option.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <NaturePicker
+        id={id}
+        value={value ?? ""}
+        onChange={(next) => onChange(next === "" ? null : next)}
+      />
     </div>
   );
 }
