@@ -229,6 +229,11 @@ describe("display names", () => {
     expect(moveDisplayName("will-o-wisp")).toBe("Will-O-Wisp");
   });
 
+  it("spells Pikachu's dress-up forms with the costume in brackets", () => {
+    expect(speciesDisplayName("pikachu-rock-star")).toBe("Pikachu (Rock Star)");
+    expect(speciesDisplayName("pikachu-phd")).toBe("Pikachu (Ph.D.)");
+  });
+
   it("prefixes regional forms with their region", () => {
     expect(speciesDisplayName("sandshrew-alola")).toBe("Alolan Sandshrew");
     expect(speciesDisplayName("mr-mime-galar")).toBe("Galarian Mr. Mime");

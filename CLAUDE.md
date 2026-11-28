@@ -376,7 +376,9 @@ Consequences, all deliberate:
   10001), listed alongside base species. Totem, cap and Zen Mode forms stay out. The dupes clause
   treats a form as its base species' line, so Sandshrew and Alolan Sandshrew are dupes. Evolve
   keeps a form in its region (Alolan Sandshrew offers Alolan Sandslash). A base species offers
-  every regional next stage too (Pikachu offers Alolan Raichu).
+  every regional next stage too (Pikachu offers Alolan Raichu). Pikachu's dress-up forms (Rock Star,
+  Belle, Pop Star, Ph.D., Libre, Cosplay) are in too. They share Pikachu's line and do not evolve,
+  and the cap forms stay out.
 
 **Scope: HeartGold, SoulSilver, FireRed, LeafGreen, Emerald, Ruby, Sapphire, Diamond, Pearl, Platinum, Black, White, Black 2, White 2, X, Y, Omega Ruby, Alpha Sapphire, Red, Blue, Yellow, Gold, Silver, Crystal, Sun, Moon, Ultra Sun, Ultra Moon, Sword, Shield, Brilliant Diamond, Shining Pearl, Scarlet and Violet for V1.** Black 2 and White 2 are Normal mode only. Each pair shares one dataset, and
 paired versions share data by registry entry. Every other game is a whole curated dataset, not a config flag. Build the ingest pipeline so a second game is additive.
