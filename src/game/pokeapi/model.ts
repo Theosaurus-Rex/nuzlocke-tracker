@@ -13,7 +13,10 @@ export interface PastTypes {
 export interface SpeciesSprites {
   still: string | null;
   stillShiny: string | null;
+  stillFemale: string | null;
+  stillShinyFemale: string | null;
   icon: string | null;
+  iconFemale: string | null;
 }
 
 export interface Species {

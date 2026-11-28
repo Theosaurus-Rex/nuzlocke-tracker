@@ -73,7 +73,12 @@ export function AddToPartyDialog({ open, onOpenChange, boxed }: AddToPartyDialog
                     onClick={() => pick(mon)}
                     className="flex w-full cursor-pointer items-center gap-3 border-[1.5px] border-border bg-card px-3 py-2 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    <SpeciesSprite speciesId={mon.speciesId} shiny={mon.shiny} size={40} />
+                    <SpeciesSprite
+                      speciesId={mon.speciesId}
+                      shiny={mon.shiny}
+                      gender={mon.gender}
+                      size={40}
+                    />
                     <span className="min-w-0 flex-1 truncate font-bold">{rowLabel(mon)}</span>
                     <span className="font-mono text-sm text-muted-foreground">L{mon.level}</span>
                   </button>

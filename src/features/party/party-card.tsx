@@ -70,6 +70,7 @@ export function PartyCard({
       <SpeciesSprite
         speciesId={mon.speciesId}
         shiny={mon.shiny}
+        gender={mon.gender}
         size={192}
         placeholder={false}
         className="pointer-events-none absolute -top-16 -right-4"

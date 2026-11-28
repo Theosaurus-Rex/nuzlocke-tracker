@@ -547,7 +547,7 @@ function MonOption({
 }): ReactNode {
   return (
     <span className="flex items-center gap-3 text-left">
-      <SpeciesSprite speciesId={mon.speciesId} shiny={mon.shiny} size={40} />
+      <SpeciesSprite speciesId={mon.speciesId} shiny={mon.shiny} gender={mon.gender} size={40} />
       <span className="flex flex-col">
         <span className="font-bold">{monLabel(mon)}</span>
         <span className="text-xs text-muted-foreground">

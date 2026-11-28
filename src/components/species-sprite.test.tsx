@@ -2,13 +2,19 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import type { Gender } from "@/domain/types";
 import { defaultPokeApiRoutes, stubPokeApi, STUB_NETWORK_ERROR } from "@/test/pokeapi-fetch";
 
 import { SpeciesSprite, type SpeciesSpriteVariant } from "./species-sprite";
 
 function renderSprite(
   speciesId: string | null,
-  options: { shiny?: boolean; variant?: SpeciesSpriteVariant; placeholder?: boolean } = {},
+  options: {
+    shiny?: boolean;
+    gender?: Gender | null;
+    variant?: SpeciesSpriteVariant;
+    placeholder?: boolean;
+  } = {},
 ) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const view = render(
@@ -16,6 +22,7 @@ function renderSprite(
       <SpeciesSprite
         speciesId={speciesId}
         shiny={options.shiny ?? false}
+        gender={options.gender}
         size={40}
         variant={options.variant}
         placeholder={options.placeholder}
@@ -62,6 +69,55 @@ describe("SpeciesSprite", () => {
   it("falls back to the normal sprite for a shiny mon with no shiny sprite", async () => {
     const { container } = renderSprite("pidgey", { shiny: true });
     expect(await findImg(container)).toHaveAttribute("src", "https://sprites.test/still/16.png");
+  });
+
+  it("shows the female sprite for a female mon", async () => {
+    const { container } = renderSprite("pyroar", { gender: "female" });
+    expect(await findImg(container)).toHaveAttribute(
+      "src",
+      "https://sprites.test/still/female/668.png",
+    );
+  });
+
+  it("shows the default sprite for a female mon whose species has no female sprite", async () => {
+    const { container } = renderSprite("chikorita", { gender: "female" });
+    expect(await findImg(container)).toHaveAttribute("src", "https://sprites.test/still/152.png");
+  });
+
+  it.each<Gender | null | undefined>(["male", "genderless", null, undefined])(
+    "shows the default sprite when gender is %s",
+    async (gender) => {
+      const { container } = renderSprite("pyroar", { gender });
+      expect(await findImg(container)).toHaveAttribute("src", "https://sprites.test/still/668.png");
+    },
+  );
+
+  it("shows the shiny female sprite for a shiny female mon", async () => {
+    const { container } = renderSprite("pikachu", { gender: "female", shiny: true });
+    expect(await findImg(container)).toHaveAttribute(
+      "src",
+      "https://sprites.test/still/shiny/female/25.png",
+    );
+  });
+
+  it("prefers the shiny sprite over the female one when there is no shiny female", async () => {
+    const { container } = renderSprite("pyroar", { gender: "female", shiny: true });
+    expect(await findImg(container)).toHaveAttribute(
+      "src",
+      "https://sprites.test/still/shiny/668.png",
+    );
+  });
+
+  it("shows the female icon for a female mon, drawn like any icon", async () => {
+    const { container } = renderSprite("pyroar", { gender: "female", variant: "icon" });
+    const img = await findImg(container);
+    expect(img).toHaveAttribute("src", "https://sprites.test/icon/female/668.png");
+    expect(img).toHaveClass("object-none");
+  });
+
+  it("falls back to the default icon for a female mon with no female icon", async () => {
+    const { container } = renderSprite("chikorita", { gender: "female", variant: "icon" });
+    expect(await findImg(container)).toHaveAttribute("src", "https://sprites.test/icon/152.png");
   });
 
   it("shows the placeholder when the species has no sprites", async () => {

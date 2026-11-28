@@ -49,6 +49,17 @@ describe("PartyCard", () => {
     );
   });
 
+  it("shows the female sprite for a female mon", async () => {
+    const { container } = renderCard(
+      makeMon({ speciesId: "pyroar", speciesIdCaught: "pyroar", gender: "female" }),
+    );
+    await waitFor(() =>
+      expect(
+        container.querySelector('img[src="https://sprites.test/still/female/668.png"]'),
+      ).not.toBeNull(),
+    );
+  });
+
   it("shows no sprite placeholder when the species has no sprite", async () => {
     const { container } = renderCard(makeMon({ speciesId: "geodude", speciesIdCaught: "geodude" }));
     await screen.findByText("rock");

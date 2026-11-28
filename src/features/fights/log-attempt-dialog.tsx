@@ -178,7 +178,12 @@ function LogAttemptForm({ fightId, party, generation, onDone }: LogAttemptFormPr
                       checked={checked}
                       onChange={() => toggle(mon.id)}
                     />
-                    <SpeciesSprite speciesId={mon.speciesId} shiny={mon.shiny} size={40} />
+                    <SpeciesSprite
+                      speciesId={mon.speciesId}
+                      shiny={mon.shiny}
+                      gender={mon.gender}
+                      size={40}
+                    />
                     <span className="font-bold">{monTitle(mon)}</span>
                   </label>
                   {checked && (

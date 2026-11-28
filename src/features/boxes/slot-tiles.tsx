@@ -16,12 +16,19 @@ export function MonSprite({ mon, compact = false }: { mon: Mon; compact?: boolea
         <SpeciesSprite
           speciesId={mon.speciesId}
           shiny={mon.shiny}
+          gender={mon.gender}
           size={compact ? 40 : 48}
           placeholder={false}
         />
       </span>
       <span className="hidden md:block">
-        <SpeciesSprite speciesId={mon.speciesId} shiny={mon.shiny} size={64} placeholder={false} />
+        <SpeciesSprite
+          speciesId={mon.speciesId}
+          shiny={mon.shiny}
+          gender={mon.gender}
+          size={64}
+          placeholder={false}
+        />
       </span>
     </>
   );
