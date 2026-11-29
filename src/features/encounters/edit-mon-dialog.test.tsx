@@ -107,7 +107,7 @@ describe("EditMonDialog", () => {
     expect(screen.getByLabelText("Nickname")).toHaveValue("Sprig");
     expect(screen.getByRole("radio", { name: "Male", checked: true })).toBeInTheDocument();
     expect(screen.getByLabelText("Current level")).toHaveValue("18");
-    expect(screen.getByLabelText("Nature")).toHaveTextContent("Jolly");
+    expect(screen.getByLabelText("Nature")).toHaveValue("Jolly");
     expect(screen.getByLabelText("Ability")).toHaveValue("Chlorophyll");
     expect(screen.getByLabelText("Held item")).toHaveValue("Miracle Seed");
   });
@@ -244,13 +244,28 @@ describe("EditMonDialog", () => {
     const user = userEvent.setup();
     const { adapter, mon } = await renderSettledDialog({});
 
-    await user.click(screen.getByLabelText("Nature"));
-    await user.click(await screen.findByRole("option", { name: "Adamant" }));
+    const nature = screen.getByLabelText("Nature");
+    await user.clear(nature);
+    await user.type(nature, "adam");
+    await user.click(await screen.findByRole("option", { name: /^Adamant/ }));
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(async () => {
       const saved = await adapter.mons.get(mon.id);
       expect(saved?.nature).toBe("Adamant");
+    });
+  });
+
+  it("saves null when the nature is cleared", async () => {
+    const user = userEvent.setup();
+    const { adapter, mon } = await renderSettledDialog({});
+
+    await user.clear(screen.getByLabelText("Nature"));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(async () => {
+      const saved = await adapter.mons.get(mon.id);
+      expect(saved?.nature).toBeNull();
     });
   });
 
