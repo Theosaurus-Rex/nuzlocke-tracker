@@ -6,9 +6,9 @@ import { monFields } from "@/game/fields";
 import { toSpecies } from "@/game/pokeapi/map";
 import { typesIn } from "@/game/pokeapi/resolve";
 import { GAMES } from "@/game/registry";
-import { seedFights, seedRoutes } from "@/game/seed";
 import type { FightDef } from "@/game/types";
 import { pokemonFixtures } from "@/test/pokeapi-fixtures";
+import { describeVerifiedAces, aceOf } from "@/test/verified-aces";
 
 /** Independently sourced ace levels, not derived from our own data. See docs/notes/game-data.md
  * for the sources and why. */
@@ -44,9 +44,6 @@ const VERIFIED_ACE_LEVELS: Record<string, number> = {
   "boss-eternatus": 60,
   "champion-leon": 65,
 };
-
-const aceOf = (fight: FightDef | undefined): number =>
-  Math.max(...(fight?.roster.map((m) => m.level) ?? []));
 
 const games = [sword, shield];
 const CUP = [
@@ -88,19 +85,10 @@ const level = (game: typeof sword, id: string, species: string): number | undefi
 const flagged = (game: typeof sword): Record<string, string | undefined> =>
   Object.fromEntries(game.routes.filter((r) => r.only !== undefined).map((r) => [r.id, r.only]));
 
+describeVerifiedAces(games, VERIFIED_ACE_LEVELS, { everyFightVerified: true });
+
 describe.each(games)("$id spot-check and caps", (game) => {
   const byId = idMap(game);
-
-  test.each(Object.entries(VERIFIED_ACE_LEVELS))("%s has ace level %i", (id, expectedAce) => {
-    expect(byId.get(id)).toBeDefined();
-    expect(aceOf(byId.get(id))).toBe(expectedAce);
-  });
-
-  test("every fight has a verified ace", () => {
-    expect(Object.keys(VERIFIED_ACE_LEVELS).toSorted()).toEqual(
-      game.fights.map((f) => f.id).toSorted(),
-    );
-  });
 
   test("the cap table follows the source", () => {
     expect(game.levelCaps).toEqual([
@@ -127,13 +115,6 @@ describe.each(games)("$id spot-check and caps", (game) => {
     expect(caps).toEqual(caps.toSorted((a, b) => a - b));
     for (const { until } of game.levelCaps) {
       if ("fight" in until) expect(byId.has(until.fight)).toBe(true);
-    }
-  });
-
-  test("each cap is at least the ace of the fight it waits on", () => {
-    for (const { cap, until } of game.levelCaps) {
-      if ("fight" in until)
-        expect(cap, until.fight).toBeGreaterThanOrEqual(aceOf(byId.get(until.fight)));
     }
   });
 
@@ -416,13 +397,6 @@ describe("registration", () => {
 });
 
 describe("sword and shield runs", () => {
-  test("a Shield run seeds its routes and fights", () => {
-    const routes = seedRoutes("run-1", shield);
-    const fights = seedFights("run-1", shield);
-    expect(routes.map((r) => r.gameRouteId)).toEqual(shield.routes.map((r) => r.id));
-    expect(fights.map((f) => f.gameFightId)).toEqual(shield.fights.map((f) => f.id));
-  });
-
   test("resolve in generation 8, where Clefairy is Fairy", () => {
     const clefairy = toSpecies(pokemonFixtures.clefairy!);
     expect(typesIn(clefairy, sword.generation)).toEqual(["fairy"]);

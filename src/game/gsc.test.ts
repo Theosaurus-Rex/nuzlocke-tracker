@@ -7,9 +7,9 @@ import { monFields } from "@/game/fields";
 import { toSpecies } from "@/game/pokeapi/map";
 import { typesIn } from "@/game/pokeapi/resolve";
 import { GAMES } from "@/game/registry";
-import { seedFights, seedRoutes } from "@/game/seed";
 import type { FightDef } from "@/game/types";
 import { pokemonFixtures } from "@/test/pokeapi-fixtures";
+import { describeVerifiedAces, aceOf } from "@/test/verified-aces";
 
 /** Independently sourced ace levels, not derived from our own data. See docs/notes/game-data.md
  * for the sources and why. */
@@ -47,9 +47,6 @@ const VERIFIED_ACE_LEVELS: Record<string, number> = {
   "boss-archer-radio-tower": 35,
 };
 
-const aceOf = (fight: FightDef | undefined): number =>
-  Math.max(...(fight?.roster.map((m) => m.level) ?? []));
-
 const E4 = ["elite-four-will", "elite-four-koga", "elite-four-bruno", "elite-four-karen"];
 const ROCKET = [
   "boss-petrel-rocket-hideout",
@@ -86,12 +83,9 @@ const level = (id: string, species: string): number | undefined =>
 const flagged = (game: typeof gold): Record<string, string | undefined> =>
   Object.fromEntries(game.routes.filter((r) => r.only !== undefined).map((r) => [r.id, r.only]));
 
-describe("gold spot-check and caps", () => {
-  test.each(Object.entries(VERIFIED_ACE_LEVELS))("%s has ace level %i", (id, expectedAce) => {
-    expect(byId.get(id)).toBeDefined();
-    expect(aceOf(byId.get(id))).toBe(expectedAce);
-  });
+describeVerifiedAces([gold], VERIFIED_ACE_LEVELS);
 
+describe("gold spot-check and caps", () => {
   test("Johto badge caps are the gym aces, with Pryce held at Jasmine's 35", () => {
     const caps = gold.levelCaps.filter(({ until }) => "badges" in until).map((m) => m.cap);
     expect(caps.slice(0, 8)).toEqual([9, 16, 20, 25, 30, 35, 35, 40]);
@@ -306,13 +300,6 @@ describe("registration", () => {
 });
 
 describe("gold runs", () => {
-  test("a Crystal run seeds its routes and fights", () => {
-    const routes = seedRoutes("run-1", crystal);
-    const fights = seedFights("run-1", crystal);
-    expect(routes.map((r) => r.gameRouteId)).toEqual(crystal.routes.map((r) => r.id));
-    expect(fights.map((f) => f.gameFightId)).toEqual(crystal.fights.map((f) => f.id));
-  });
-
   test("resolve in generation 2, where Clefairy is Normal", () => {
     const clefairy = toSpecies(pokemonFixtures.clefairy!);
     expect(typesIn(clefairy, gold.generation)).toEqual(["normal"]);
