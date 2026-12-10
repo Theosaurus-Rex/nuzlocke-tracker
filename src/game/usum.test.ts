@@ -6,9 +6,9 @@ import { monFields } from "@/game/fields";
 import { toSpecies } from "@/game/pokeapi/map";
 import { typesIn } from "@/game/pokeapi/resolve";
 import { GAMES } from "@/game/registry";
-import { seedFights, seedRoutes } from "@/game/seed";
 import type { FightDef } from "@/game/types";
 import { pokemonFixtures } from "@/test/pokeapi-fixtures";
+import { describeVerifiedAces, aceOf } from "@/test/verified-aces";
 
 /** Independently sourced ace levels, not derived from our own data. See docs/notes/game-data.md
  * for the sources and why. */
@@ -61,9 +61,6 @@ const VERIFIED_ACE_LEVELS: Record<string, number> = {
   "elite-four-kahili": 57,
   "champion-hau": 60,
 };
-
-const aceOf = (fight: FightDef | undefined): number =>
-  Math.max(...(fight?.roster.map((m) => m.level) ?? []));
 
 const E4 = ["elite-four-molayne", "elite-four-olivia", "elite-four-acerola", "elite-four-kahili"];
 const TRIALS = [
@@ -130,18 +127,9 @@ const level = (id: string, species: string): number | undefined =>
 const flagged = (game: typeof ultraSun): Record<string, string | undefined> =>
   Object.fromEntries(game.routes.filter((r) => r.only !== undefined).map((r) => [r.id, r.only]));
 
+describeVerifiedAces([ultraSun], VERIFIED_ACE_LEVELS, { everyFightVerified: true });
+
 describe("ultra sun spot-check and caps", () => {
-  test.each(Object.entries(VERIFIED_ACE_LEVELS))("%s has ace level %i", (id, expectedAce) => {
-    expect(byId.get(id)).toBeDefined();
-    expect(aceOf(byId.get(id))).toBe(expectedAce);
-  });
-
-  test("every fight has a verified ace", () => {
-    expect(Object.keys(VERIFIED_ACE_LEVELS).toSorted()).toEqual(
-      ultraSun.fights.map((f) => f.id).toSorted(),
-    );
-  });
-
   test("the cap table follows the source and holds 60 after Ultra Necrozma", () => {
     expect(ultraSun.levelCaps).toEqual([
       { cap: 10, until: { fight: "rival-emily" } },
@@ -165,13 +153,6 @@ describe("ultra sun spot-check and caps", () => {
     expect(caps).toEqual(caps.toSorted((a, b) => a - b));
     for (const { until } of ultraSun.levelCaps) {
       expect("fight" in until && byId.has(until.fight)).toBe(true);
-    }
-  });
-
-  test("each cap is at least the ace of the fight it waits on", () => {
-    for (const { cap, until } of ultraSun.levelCaps) {
-      if ("fight" in until)
-        expect(cap, until.fight).toBeGreaterThanOrEqual(aceOf(byId.get(until.fight)));
     }
   });
 
@@ -400,13 +381,6 @@ describe("registration", () => {
 });
 
 describe("ultra sun runs", () => {
-  test("an Ultra Moon run seeds its routes and fights", () => {
-    const routes = seedRoutes("run-1", ultraMoon);
-    const fights = seedFights("run-1", ultraMoon);
-    expect(routes.map((r) => r.gameRouteId)).toEqual(ultraMoon.routes.map((r) => r.id));
-    expect(fights.map((f) => f.gameFightId)).toEqual(ultraMoon.fights.map((f) => f.id));
-  });
-
   test("resolve in generation 7, where Clefairy is Fairy", () => {
     const clefairy = toSpecies(pokemonFixtures.clefairy!);
     expect(typesIn(clefairy, ultraSun.generation)).toEqual(["fairy"]);

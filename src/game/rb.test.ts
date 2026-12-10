@@ -6,9 +6,9 @@ import { monFields } from "@/game/fields";
 import { toSpecies } from "@/game/pokeapi/map";
 import { typesIn } from "@/game/pokeapi/resolve";
 import { GAMES } from "@/game/registry";
-import { seedFights, seedRoutes } from "@/game/seed";
 import type { FightDef, GameData } from "@/game/types";
 import { pokemonFixtures } from "@/test/pokeapi-fixtures";
+import { describeVerifiedAces } from "@/test/verified-aces";
 
 /** Independently sourced ace levels, not derived from our own data. See docs/notes/game-data.md
  * for the sources and why. */
@@ -36,28 +36,13 @@ const VERIFIED_ACE_LEVELS: Record<string, number> = {
   "rival-blue-6": 53,
 };
 
-const aceOf = (fight: FightDef | undefined): number =>
-  Math.max(...(fight?.roster.map((m) => m.level) ?? []));
-
 const E4 = ["elite-four-lorelei", "elite-four-bruno", "elite-four-agatha", "elite-four-lance"];
 
 const games: GameData[] = [red, blue];
 
+describeVerifiedAces(games, VERIFIED_ACE_LEVELS, { badgeCaps: true });
+
 describe.each(games)("$id spot-check and caps", (game) => {
-  const byId = new Map<string, FightDef>(game.fights.map((f) => [f.id, f]));
-
-  test.each(Object.entries(VERIFIED_ACE_LEVELS))("%s has ace level %i", (id, expectedAce) => {
-    expect(byId.get(id)).toBeDefined();
-    expect(aceOf(byId.get(id))).toBe(expectedAce);
-  });
-
-  test("badge caps are the verified gym aces, lowest first", () => {
-    const gymIds = game.fights.filter((f) => f.grantsBadge).map((f) => f.id);
-    const caps = game.levelCaps.filter(({ until }) => "badges" in until).map((m) => m.cap);
-    const gymAces = gymIds.map((id) => VERIFIED_ACE_LEVELS[id] ?? 0);
-    expect(caps).toEqual(gymAces.toSorted((a, b) => a - b));
-  });
-
   test.each([...E4, "champion-blue"])("%s caps at its verified ace", (id) => {
     const milestone = game.levelCaps.find(({ until }) => "fight" in until && until.fight === id);
     expect(milestone?.cap).toBe(VERIFIED_ACE_LEVELS[id]);
@@ -192,13 +177,6 @@ describe("registration", () => {
 });
 
 describe.each(games)("$id runs", (game) => {
-  test("a run seeds its routes and fights", () => {
-    const routes = seedRoutes("run-1", game);
-    const fights = seedFights("run-1", game);
-    expect(routes.map((r) => r.gameRouteId)).toEqual(game.routes.map((r) => r.id));
-    expect(fights.map((f) => f.gameFightId)).toEqual(game.fights.map((f) => f.id));
-  });
-
   test("resolve in generation 1, where Clefairy is Normal", () => {
     const clefairy = toSpecies(pokemonFixtures.clefairy!);
     expect(typesIn(clefairy, game.generation)).toEqual(["normal"]);

@@ -8,9 +8,9 @@ import { monFields } from "@/game/fields";
 import { toSpecies } from "@/game/pokeapi/map";
 import { typesIn } from "@/game/pokeapi/resolve";
 import { GAMES } from "@/game/registry";
-import { seedFights, seedRoutes } from "@/game/seed";
 import type { FightDef } from "@/game/types";
 import { pokemonFixtures } from "@/test/pokeapi-fixtures";
+import { describeVerifiedAces, aceOf } from "@/test/verified-aces";
 
 /** Independently sourced ace levels, not derived from our own data. See docs/notes/game-data.md
  * for the sources and why. */
@@ -51,9 +51,6 @@ const VERIFIED_ACE_LEVELS: Record<string, number> = {
   "boss-ai-sada-turo": 67,
 };
 
-const aceOf = (fight: FightDef | undefined): number =>
-  Math.max(...(fight?.roster.map((m) => m.level) ?? []));
-
 const games = [scarlet, violet];
 const GYMS = [
   "gym-katy",
@@ -79,19 +76,10 @@ const level = (id: string, species: string): number | undefined =>
     .get(id)
     ?.roster.find((m) => m.species === species)?.level;
 
+describeVerifiedAces(games, VERIFIED_ACE_LEVELS, { everyFightVerified: true });
+
 describe.each(games)("$id spot-check and caps", (game) => {
   const byId = idMap(game);
-
-  test.each(Object.entries(VERIFIED_ACE_LEVELS))("%s has ace level %i", (id, expectedAce) => {
-    expect(byId.get(id)).toBeDefined();
-    expect(aceOf(byId.get(id))).toBe(expectedAce);
-  });
-
-  test("every fight has a verified ace", () => {
-    expect(Object.keys(VERIFIED_ACE_LEVELS).toSorted()).toEqual(
-      game.fights.map((f) => f.id).toSorted(),
-    );
-  });
 
   test("the cap table has three paths and then the final fight", () => {
     expect(game.levelCaps).toEqual([
@@ -124,13 +112,6 @@ describe.each(games)("$id spot-check and caps", (game) => {
       { cap: 63, until: { fight: "boss-penny" }, path: "Team Star" },
       { cap: 67, until: { fight: "boss-ai-sada-turo" } },
     ]);
-  });
-
-  test("each fight cap is at least the ace of the fight it waits on", () => {
-    for (const { cap, until } of game.levelCaps) {
-      if ("fight" in until)
-        expect(cap, until.fight).toBeGreaterThanOrEqual(aceOf(byId.get(until.fight)));
-    }
   });
 
   test("each path lists the paths in order and the final fight has none", () => {
@@ -357,13 +338,6 @@ describe("registration", () => {
 });
 
 describe("scarlet and violet runs", () => {
-  test("a Violet run seeds its routes and fights", () => {
-    const routes = seedRoutes("run-1", violet);
-    const fights = seedFights("run-1", violet);
-    expect(routes.map((r) => r.gameRouteId)).toEqual(violet.routes.map((r) => r.id));
-    expect(fights.map((f) => f.gameFightId)).toEqual(violet.fights.map((f) => f.id));
-  });
-
   test("resolve in generation 9, where Clefairy is Fairy", () => {
     const clefairy = toSpecies(pokemonFixtures.clefairy!);
     expect(typesIn(clefairy, scarlet.generation)).toEqual(["fairy"]);

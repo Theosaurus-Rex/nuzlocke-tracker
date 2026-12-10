@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 
 import { GAMES } from "@/game/registry";
+import { seedFights, seedRoutes } from "@/game/seed";
+import { aceOf } from "@/test/verified-aces";
 
 describe.each(Object.values(GAMES))("$id game data", (game) => {
   test("only is gift or static when present", () => {
@@ -92,6 +94,21 @@ describe.each(Object.values(GAMES))("$id game data", (game) => {
     for (const fight of game.fights) {
       expect(fight.badge !== null, fight.id).toBe(fight.grantsBadge);
       expect(fight.badgeSprite !== null, fight.id).toBe(hasSprites && fight.grantsBadge);
+    }
+  });
+
+  test("a run seeds its routes and fights", () => {
+    const routes = seedRoutes("run-1", game);
+    const fights = seedFights("run-1", game);
+    expect(routes.map((r) => r.gameRouteId)).toEqual(game.routes.map((r) => r.id));
+    expect(fights.map((f) => f.gameFightId)).toEqual(game.fights.map((f) => f.id));
+  });
+
+  test("each fight cap is at least the ace of the fight it waits on", () => {
+    const byId = new Map(game.fights.map((f) => [f.id, f]));
+    for (const { cap, until } of game.levelCaps) {
+      if ("fight" in until)
+        expect(cap, until.fight).toBeGreaterThanOrEqual(aceOf(byId.get(until.fight)));
     }
   });
 });

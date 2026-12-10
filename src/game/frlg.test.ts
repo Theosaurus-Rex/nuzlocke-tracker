@@ -6,6 +6,7 @@ import { typesIn } from "@/game/pokeapi/resolve";
 import { seedFights, seedRoutes } from "@/game/seed";
 import type { FightDef } from "@/game/types";
 import { pokemonFixtures } from "@/test/pokeapi-fixtures";
+import { describeVerifiedAces } from "@/test/verified-aces";
 
 /** Independently sourced ace levels, not derived from our own data. See docs/notes/game-data.md
  * for the sources and why. */
@@ -26,25 +27,10 @@ const VERIFIED_ACE_LEVELS: Record<string, number> = {
 };
 
 const byId = new Map<string, FightDef>(firered.fights.map((f) => [f.id, f]));
-const aceOf = (fight: FightDef | undefined): number =>
-  Math.max(...(fight?.roster.map((m) => m.level) ?? []));
 
-describe("firered spot-check: independently verified ace levels", () => {
-  test.each(Object.entries(VERIFIED_ACE_LEVELS))("%s has ace level %i", (id, expectedAce) => {
-    expect(byId.get(id)).toBeDefined();
-    expect(aceOf(byId.get(id))).toBe(expectedAce);
-  });
-});
+describeVerifiedAces([firered], VERIFIED_ACE_LEVELS, { badgeCaps: true });
 
 describe("firered level caps", () => {
-  const gymIds = firered.fights.filter((f) => f.grantsBadge).map((f) => f.id);
-
-  test("badge caps are the verified gym aces, lowest first", () => {
-    const caps = firered.levelCaps.filter(({ until }) => "badges" in until).map((m) => m.cap);
-    const aces = gymIds.map((id) => VERIFIED_ACE_LEVELS[id] ?? 0);
-    expect(caps).toEqual(aces.toSorted((a, b) => a - b));
-  });
-
   test.each([
     "elite-four-lorelei",
     "elite-four-bruno",
