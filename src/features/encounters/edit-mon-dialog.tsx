@@ -9,7 +9,7 @@ import { LevelInput } from "@/components/level-input";
 import { countByMonStatus } from "@/domain/derive";
 import { validateAmendment, type EncounterField } from "@/domain/encounter-validation";
 import type { MonAmendments } from "@/domain/transitions";
-import type { Gender, Mon, Moveset, Route, Rules } from "@/domain/types";
+import type { Mon, Route, Rules } from "@/domain/types";
 import { speciesDisplayName } from "@/game/pokeapi/resolve";
 import { useAmendMon } from "@/storage/mutations";
 import { useMons, useRunFields, useRunGame } from "@/storage/queries";
@@ -18,17 +18,10 @@ import { cn, joinIds } from "@/lib/utils";
 import { EncounterDialogHeader } from "./encounter-dialog-header";
 import { monTitle } from "./mon-title";
 import { EvolveControl } from "./evolve-control";
-import {
-  AbilityField,
-  GenderField,
-  HeldItemField,
-  NatureField,
-  NicknameField,
-  ShinyField,
-} from "./mon-fields";
-import { MovesetField } from "./moveset-field";
+import { GenderField, MonTrailingFields, NicknameField, ShinyField } from "./mon-fields";
 import { PlacementField, type Placement } from "./placement-field";
 import { SpeciesPicker } from "./species-picker";
+import { useMonDetails } from "./use-mon-details";
 
 function levelFromText(text: string): number {
   return Number(text);
@@ -115,14 +108,16 @@ function EditMonForm({ mon, runId, rules, generation, onDone }: EditMonFormProps
     setUndoCount((count) => count + 1);
   }
 
-  const [nickname, setNickname] = useState(mon.nickname ?? "");
-  const [gender, setGender] = useState<Gender | null>(mon.gender);
+  const details = useMonDetails({
+    nickname: mon.nickname ?? "",
+    gender: mon.gender,
+    nature: mon.nature,
+    ability: mon.ability ?? "",
+    heldItem: mon.heldItem ?? "",
+    moves: mon.moves,
+    shiny: mon.shiny,
+  });
   const [levelText, setLevelText] = useState(String(mon.level));
-  const [nature, setNature] = useState<string | null>(mon.nature);
-  const [ability, setAbility] = useState(mon.ability ?? "");
-  const [heldItem, setHeldItem] = useState(mon.heldItem ?? "");
-  const [moves, setMoves] = useState<Moveset>(mon.moves);
-  const [shiny, setShiny] = useState(mon.shiny);
   const [submitted, setSubmitted] = useState(false);
 
   const speciesUnresolved = pickingAny && pickerValue === "";
@@ -134,14 +129,8 @@ function EditMonForm({ mon, runId, rules, generation, onDone }: EditMonFormProps
   );
 
   const amendments: MonAmendments = {
-    nickname: nickname.trim() === "" ? null : nickname,
-    gender,
+    ...details.derived,
     level: levelFromText(levelText),
-    nature,
-    ability: ability.trim() === "" ? null : ability,
-    heldItem: heldItem.trim() === "" ? null : heldItem,
-    moves,
-    shiny,
   };
 
   const errors: Partial<Record<EncounterField, string>> = submitted
@@ -178,7 +167,7 @@ function EditMonForm({ mon, runId, rules, generation, onDone }: EditMonFormProps
       <div className="flex-1 space-y-4 overflow-y-auto p-4">
         {fields.shiny && (
           <div className="flex justify-end">
-            <ShinyField id="edit-mon-shiny" value={shiny} onChange={setShiny} />
+            <ShinyField id="edit-mon-shiny" value={details.shiny} onChange={details.setShiny} />
           </div>
         )}
 
@@ -223,7 +212,7 @@ function EditMonForm({ mon, runId, rules, generation, onDone }: EditMonFormProps
                 <EvolveControl
                   id="edit-mon-evolve"
                   speciesId={pendingSpecies}
-                  gender={gender}
+                  gender={details.gender}
                   randomised={randomisedEvolutions}
                   onEvolve={setPendingSpecies}
                   onPickAny={() => setPickingAny(true)}
@@ -259,13 +248,13 @@ function EditMonForm({ mon, runId, rules, generation, onDone }: EditMonFormProps
 
           <NicknameField
             id="edit-mon-nickname"
-            value={nickname}
-            onChange={setNickname}
+            value={details.nickname}
+            onChange={details.setNickname}
             required={rules.nicknamesRequired}
             error={errors.nickname}
           />
 
-          {fields.gender && <GenderField value={gender} onChange={setGender} />}
+          {fields.gender && <GenderField value={details.gender} onChange={details.setGender} />}
 
           <div>
             <Typography
@@ -314,21 +303,7 @@ function EditMonForm({ mon, runId, rules, generation, onDone }: EditMonFormProps
             )}
           </div>
 
-          {fields.nature && (
-            <NatureField id="edit-mon-nature" value={nature} onChange={setNature} />
-          )}
-
-          {fields.ability && (
-            <AbilityField id="edit-mon-ability" value={ability} onChange={setAbility} />
-          )}
-
-          {fields.heldItem && (
-            <HeldItemField id="edit-mon-held-item" value={heldItem} onChange={setHeldItem} />
-          )}
-
-          <div className="sm:col-span-2">
-            <MovesetField id="edit-mon-move" value={moves} onChange={setMoves} />
-          </div>
+          <MonTrailingFields idPrefix="edit-mon" fields={fields} details={details} />
         </div>
 
         {amendMon.isError && (
