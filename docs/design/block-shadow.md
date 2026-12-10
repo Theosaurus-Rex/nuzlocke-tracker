@@ -227,6 +227,23 @@ height or shadow in `className`. Layout classes such as margins and width are fi
 Every action button in a screen header uses `size="header"`, which is 40px tall. Below `sm` it
 shows a short label, never an icon alone.
 
+### Toggle group
+
+`<ToggleGroup variant="…">` with `<ToggleGroupItem>` children is for choosing one option, or
+several, from a row. It sets the pressed colour, focus ring, disabled state, arrow-key focus and
+`aria-pressed` in one place. Screens pick a variant and never override pressed colours in
+`className`. Layout classes and state classes such as the drag drop target are fine. Give every
+group an `aria-label` or `aria-labelledby`. A single-choice group never lets the chosen option be
+cleared. A lone on/off button uses `<Toggle>`, which has the `square` look.
+
+| Variant | Use for |
+|---|---|
+| `segmented` | a joined row, such as Won or Lost and the encounter Outcome |
+| `chip` | small chips, such as What killed it |
+| `tab` | separate boxes, such as the Box view switch and the box tabs |
+| `status` | filter chips filled by status, in multiple mode, such as the route counters |
+| `square` | `Toggle` for one on/off choice, such as the Shiny star |
+
 ### Surface
 
 `<Surface tone="card" | "alert">` draws the hairline border, the fill and the hard shadow. `card`

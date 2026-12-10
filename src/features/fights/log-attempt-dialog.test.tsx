@@ -119,7 +119,7 @@ describe("LogAttemptDialog", () => {
     renderScreen(adapter, run.id);
 
     const dialog = await openDialog(user);
-    expect(within(dialog).getByRole("radio", { name: "Won" })).toBeChecked();
+    expect(within(dialog).getByRole("button", { name: "Won", pressed: true })).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Save attempt" }));
 
     await waitFor(() => {
@@ -159,7 +159,7 @@ describe("LogAttemptDialog", () => {
     renderScreen(adapter, run.id);
 
     const dialog = await openDialog(user);
-    await user.click(within(dialog).getByRole("radio", { name: "Lost" }));
+    await user.click(within(dialog).getByRole("button", { name: "Lost" }));
     await user.click(within(dialog).getByRole("checkbox", { name: /Rocky/ }));
     await user.type(within(dialog).getByLabelText("Species"), "Geodude");
     await user.type(within(dialog).getByLabelText("Level"), "17");

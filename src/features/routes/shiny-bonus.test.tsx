@@ -154,7 +154,7 @@ describe("Bonus shiny dialog", () => {
     await openShinyDialog(user);
 
     expect(await screen.findByRole("heading", { name: "Add bonus shiny" })).toBeInTheDocument();
-    expect(screen.queryByRole("radiogroup", { name: "Outcome" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Outcome" })).not.toBeInTheDocument();
     const shiny = screen.getByRole("button", { name: "Shiny" });
     expect(shiny).toBeDisabled();
     expect(shiny).toHaveAttribute("aria-pressed", "true");

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Toggle } from "@/components/ui/toggle-group";
 import { Typography } from "@/components/typography";
 import type { Gender } from "@/domain/types";
 import { cn } from "@/lib/utils";
@@ -99,20 +100,9 @@ export function ShinyField({ id, value, onChange, locked = false }: ShinyFieldPr
       <Typography as="label" variant="eyebrow" tone="ink" htmlFor={id}>
         Shiny
       </Typography>
-      <button
-        id={id}
-        type="button"
-        aria-pressed={value}
-        disabled={locked}
-        onClick={() => onChange(!value)}
-        className={cn(
-          "flex size-8 items-center justify-center border-[1.5px] border-border bg-background",
-          value && "bg-flag",
-          locked && "cursor-not-allowed",
-        )}
-      >
+      <Toggle id={id} pressed={value} disabled={locked} onPressedChange={onChange}>
         <StarIcon aria-hidden="true" className={cn("size-4", value && "fill-current")} />
-      </button>
+      </Toggle>
     </div>
   );
 }

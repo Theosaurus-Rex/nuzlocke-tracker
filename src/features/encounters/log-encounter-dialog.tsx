@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 
 import { Typography } from "@/components/typography";
 import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
   Select,
@@ -304,33 +305,18 @@ function LogEncounterForm({
           {bonus ? (
             <span />
           ) : (
-            <div
-              role="radiogroup"
+            <ToggleGroup
+              variant="segmented"
               aria-label="Outcome"
-              className="inline-flex border-[1.5px] border-border"
+              value={outcome}
+              onValueChange={setOutcome}
             >
-              {OUTCOMES.map((option, index) => {
-                const active = outcome === option.value;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => setOutcome(option.value)}
-                    className={cn(
-                      "px-4 py-2 text-sm font-medium",
-                      index > 0 && "border-l-[1.5px] border-border",
-                      active
-                        ? "bg-primary text-primary-foreground shadow-block"
-                        : "bg-background text-foreground hover:bg-muted",
-                    )}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
+              {OUTCOMES.map((option) => (
+                <ToggleGroupItem key={option.value} value={option.value}>
+                  {option.label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
           )}
 
           {outcome === "caught" && fields.shiny && (

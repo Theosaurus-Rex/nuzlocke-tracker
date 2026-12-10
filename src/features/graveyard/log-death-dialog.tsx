@@ -1,9 +1,9 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 
-import { CHIP_SHAPE } from "@/components/chip";
 import { SpeciesSprite } from "@/components/species-sprite";
 import { Typography } from "@/components/typography";
 import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
@@ -338,26 +338,18 @@ function LogDeathForm({
             <Typography as="span" variant="eyebrow" id="log-death-cause" className="mb-1 block">
               What killed it
             </Typography>
-            <div role="group" aria-labelledby="log-death-cause" className="flex flex-wrap gap-2">
-              {CAUSE_TYPES.map((option) => {
-                const active = type === option;
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setType(option)}
-                    className={cn(
-                      CHIP_SHAPE,
-                      "cursor-pointer py-1.5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                      active ? "bg-flag" : "bg-background hover:bg-muted",
-                    )}
-                  >
-                    {option}
-                  </button>
-                );
-              })}
-            </div>
+            <ToggleGroup
+              variant="chip"
+              aria-labelledby="log-death-cause"
+              value={type}
+              onValueChange={setType}
+            >
+              {CAUSE_TYPES.map((option) => (
+                <ToggleGroupItem key={option} value={option}>
+                  {option}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
           </div>
 
           {type === "trainer" && (

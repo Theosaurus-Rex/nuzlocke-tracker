@@ -4,6 +4,7 @@ import { SpeciesSprite } from "@/components/species-sprite";
 import { SquareCheckbox } from "@/components/square-checkbox";
 import { Typography } from "@/components/typography";
 import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { validateDeath, type DeathField } from "@/domain/death-validation";
 import type { Mon } from "@/domain/types";
@@ -15,8 +16,8 @@ import { useLogFightAttempt } from "@/storage/mutations";
 import { useMons, useRunGame } from "@/storage/queries";
 
 const RESULTS = [
-  { won: true, label: "Won" },
-  { won: false, label: "Lost" },
+  { value: "won", label: "Won" },
+  { value: "lost", label: "Lost" },
 ];
 
 export interface LogAttemptDialogProps {
@@ -132,30 +133,20 @@ function LogAttemptForm({ fightId, party, generation, onDone }: LogAttemptFormPr
   return (
     <form className="flex min-h-0 flex-1 flex-col" onSubmit={handleSubmit} noValidate>
       <div className="flex-1 space-y-4 overflow-y-auto p-4">
-        <div
-          role="radiogroup"
+        <ToggleGroup
+          variant="segmented"
           aria-label="Result"
-          className="inline-flex border-[1.5px] border-border"
+          value={won ? "won" : "lost"}
+          onValueChange={(next) => {
+            setWon(next === "won");
+          }}
         >
-          {RESULTS.map((option, index) => (
-            <button
-              key={option.label}
-              type="button"
-              role="radio"
-              aria-checked={won === option.won}
-              onClick={() => setWon(option.won)}
-              className={cn(
-                "px-4 py-2 text-sm font-medium",
-                index > 0 && "border-l-[1.5px] border-border",
-                won === option.won
-                  ? "bg-primary text-primary-foreground shadow-block"
-                  : "bg-background text-foreground hover:bg-muted",
-              )}
-            >
+          {RESULTS.map((option) => (
+            <ToggleGroupItem key={option.value} value={option.value}>
               {option.label}
-            </button>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
 
         <div role="group" aria-labelledby="log-attempt-losses">
           <Typography as="span" variant="eyebrow" id="log-attempt-losses" className="mb-1 block">

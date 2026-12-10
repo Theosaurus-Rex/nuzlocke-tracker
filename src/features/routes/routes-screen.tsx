@@ -2,12 +2,12 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { GiftIcon } from "lucide-react";
 import { Navigate, useParams } from "react-router";
 
-import { CHIP_SHAPE } from "@/components/chip";
 import { SearchInput } from "@/components/search-input";
 import { ScreenHeader } from "@/components/screen-header";
-import { statusChipFill, type StatusChipStatus } from "@/components/status-chip";
+import { type StatusChipStatus } from "@/components/status-chip";
 import { Typography } from "@/components/typography";
 import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { DEFAULT_RULES } from "@/domain/rules";
 import { blockedRouteIds, routeIdsOutOfTotals } from "@/game/route-only";
 import { buildRouteRows, type RouteRow } from "@/domain/route-rows";
@@ -61,45 +61,40 @@ function RouteCounters({
   const filterActive = activeFilters.size > 0;
 
   return (
-    <div
-      role="group"
+    <ToggleGroup
+      multiple
+      variant="status"
       aria-label="Route counters"
-      className="flex flex-wrap items-center justify-between gap-3 border-b-[1.5px] border-border bg-background px-4 py-3"
+      className="items-center justify-between gap-3 border-b-[1.5px] border-border bg-background px-4 py-3"
+      value={[...activeFilters]}
+      onValueChange={(next) => {
+        const nextSet = new Set(next);
+        for (const { bucket } of COUNTER_CHIPS) {
+          if (nextSet.has(bucket) !== activeFilters.has(bucket)) onToggle(bucket);
+        }
+      }}
     >
       <div className="flex flex-wrap items-center gap-2">
-        {COUNTER_CHIPS.map(({ bucket, status, label }) => {
-          const selected = activeFilters.has(bucket);
-          const muted = filterActive && !selected;
-
-          return (
-            <button
-              key={bucket}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => onToggle(bucket)}
-              className={cn(
-                CHIP_SHAPE,
-                "cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                muted
-                  ? "bg-background text-muted-foreground hover:bg-muted"
-                  : cn(statusChipFill(status), "hover:brightness-95"),
-                filterActive && selected && "shadow-block",
-              )}
-            >
-              <span>
-                <Typography as="span" variant="number">
-                  {counters[bucket]}
-                </Typography>{" "}
-                {label}
-              </span>
-            </button>
-          );
-        })}
+        {COUNTER_CHIPS.map(({ bucket, status, label }) => (
+          <ToggleGroupItem
+            key={bucket}
+            value={bucket}
+            status={status}
+            muted={filterActive && !activeFilters.has(bucket)}
+          >
+            <span>
+              <Typography as="span" variant="number">
+                {counters[bucket]}
+              </Typography>{" "}
+              {label}
+            </span>
+          </ToggleGroupItem>
+        ))}
       </div>
       <Typography as="span" variant="number" tone="muted" className="text-sm">
         {counters.covered} / {counters.total}
       </Typography>
-    </div>
+    </ToggleGroup>
   );
 }
 

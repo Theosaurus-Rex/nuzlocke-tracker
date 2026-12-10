@@ -18,6 +18,7 @@ import {
 } from "@dnd-kit/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Typography } from "@/components/typography";
 import { BOX_SIZE, boxLayout, moveBoxedMon } from "@/domain/box-slots";
 import { placeMon, type PlaceTarget } from "@/domain/transitions";
@@ -135,32 +136,16 @@ function boxCount(slots: Iterable<number>): number {
   return last + 1 + (counts.get(last) === BOX_SIZE ? 1 : 0);
 }
 
-function BoxButton({
-  box,
-  current,
-  onChange,
-}: {
-  box: number;
-  current: boolean;
-  onChange: (box: number) => void;
-}): ReactNode {
+function BoxButton({ box, current }: { box: number; current: boolean }): ReactNode {
   const { setNodeRef, isOver } = useDroppable({ id: boxId(box) });
   return (
-    <button
+    <ToggleGroupItem
       ref={setNodeRef}
-      type="button"
-      aria-pressed={current}
-      onClick={() => onChange(box)}
-      className={cn(
-        "cursor-pointer border-[1.5px] px-4 py-2 text-base font-medium focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-        current
-          ? "border-border bg-flag shadow-block"
-          : "border-muted bg-background hover:bg-muted",
-        isOver && !current && DROP_TARGET,
-      )}
+      value={String(box)}
+      className={cn(isOver && !current && DROP_TARGET)}
     >
       {`Box ${String(box + 1)}`}
-    </button>
+    </ToggleGroupItem>
   );
 }
 
@@ -174,11 +159,19 @@ function BoxSwitcher({
   onChange: (box: number) => void;
 }): ReactNode {
   return (
-    <div role="group" aria-label="Choose box" className="flex flex-wrap items-center gap-3">
+    <ToggleGroup
+      variant="tab"
+      aria-label="Choose box"
+      className="flex-wrap"
+      value={String(current)}
+      onValueChange={(next) => {
+        onChange(Number(next));
+      }}
+    >
       {Array.from({ length: count }, (_, box) => (
-        <BoxButton key={box} box={box} current={box === current} onChange={onChange} />
+        <BoxButton key={box} box={box} current={box === current} />
       ))}
-    </div>
+    </ToggleGroup>
   );
 }
 
