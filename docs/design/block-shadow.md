@@ -209,6 +209,24 @@ its own element, so the two costs listed under Type still apply. In a flex row, 
 the number together in one element so the row's `gap` sees a single item. In tests, match the
 sentence with a function over `textContent`.
 
+### Button
+
+`<Button variant="…" size="…">`. Screens pick a variant and a size and never override colour,
+height or shadow in `className`. Layout classes such as margins and width are fine.
+
+| Variant | Use for |
+|---|---|
+| `default` | the main action on a form, such as Start run |
+| `outline` | secondary actions, such as Cancel or Level party to cap |
+| `flag` | adding or logging something, in yellow |
+| `alert` | logging a death, in solid red |
+| `destructive` | less severe destructive actions, such as deleting a run |
+| `ghost` | quiet actions with no border or shadow |
+| `link` | an action inside a sentence, such as Retry. Use it with `size="inline"` |
+
+Every action button in a screen header uses `size="header"`, which is 40px tall. Below `sm` it
+shows a short label, never an icon alone.
+
 ### Surface
 
 `<Surface tone="card" | "alert">` draws the hairline border, the fill and the hard shadow. `card`

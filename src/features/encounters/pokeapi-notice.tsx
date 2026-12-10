@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Typography } from "@/components/typography";
+import { Button } from "@/components/ui/button";
 
 export interface PokeApiNoticeProps {
   id: string;
@@ -22,9 +23,9 @@ export function PokeApiNotice({ id, query, loadingText }: PokeApiNoticeProps): R
     return (
       <Typography as="p" id={id} role="alert" variant="caption" tone="alert" className="mt-1">
         Couldn't reach PokéAPI.{" "}
-        <button type="button" className="underline" onClick={() => void query.refetch()}>
+        <Button type="button" variant="link" size="inline" onClick={() => void query.refetch()}>
           Retry
-        </button>
+        </Button>
       </Typography>
     );
   }

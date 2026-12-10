@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Navigate, useParams } from "react-router";
 
+import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/search-input";
 import { ScreenHeader } from "@/components/screen-header";
 import { Typography } from "@/components/typography";
@@ -116,19 +117,20 @@ function SortControl({
           ))}
         </SelectContent>
       </Select>
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="icon-lg"
         aria-label={`Sort direction: ${sorting?.desc ? "descending" : "ascending"}`}
         disabled={sorting === null}
         onClick={() => sorting && onChange({ ...sorting, desc: !sorting.desc })}
-        className="cursor-pointer border-[1.5px] border-border bg-background p-2 hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-default disabled:opacity-40"
       >
         {sorting?.desc ? (
           <ArrowDown aria-hidden="true" className="size-4" />
         ) : (
           <ArrowUp aria-hidden="true" className="size-4" />
         )}
-      </button>
+      </Button>
     </div>
   );
 }

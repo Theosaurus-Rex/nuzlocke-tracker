@@ -81,14 +81,16 @@ export function FightsScreen(): ReactNode {
             <Button
               type="button"
               variant="outline"
+              size="header"
               aria-label="Add fight"
               disabled={!loaded}
               onClick={() => setAdding(true)}
-              className="size-10 shadow-none md:h-10 md:w-auto md:px-4"
             >
-              <span aria-hidden="true">+</span>
-              <span aria-hidden="true" className="hidden md:inline">
-                Add fight
+              <span aria-hidden="true" className="sm:hidden">
+                + Fight
+              </span>
+              <span aria-hidden="true" className="hidden sm:inline">
+                + Add fight
               </span>
             </Button>
           </div>

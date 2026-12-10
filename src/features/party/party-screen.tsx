@@ -182,9 +182,9 @@ export function PartyScreen(): ReactNode {
               <Button
                 type="button"
                 variant="outline"
+                size="header"
                 disabled={levelBlockedReason !== null || levelParty.isPending}
                 onClick={handleLevelParty}
-                className="h-10 px-4 shadow-none"
               >
                 Level party to cap
               </Button>

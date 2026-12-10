@@ -151,11 +151,11 @@ export function AppShell(): ReactNode {
             global nav already carries it as a row, and two links with one name is a trap for
             anyone navigating by voice or screen reader. */}
         <div data-slot="sidebar-actions" className="mt-auto flex flex-col gap-2">
-          <Link to="/runs/new" className={cn(buttonVariants({ size: "sm" }))}>
+          <Link to="/runs/new" className={buttonVariants({ size: "sm" })}>
             New run
           </Link>
           {runId !== undefined && (
-            <Link to="/settings" className={cn(buttonVariants({ size: "sm", variant: "outline" }))}>
+            <Link to="/settings" className={buttonVariants({ size: "sm", variant: "outline" })}>
               Settings
             </Link>
           )}
