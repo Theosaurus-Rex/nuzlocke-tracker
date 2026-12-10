@@ -194,17 +194,20 @@ export function RoutesScreen(): ReactNode {
       <ScreenHeader
         title="Encounter routes"
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {shinyClause && (
               <Button
                 type="button"
                 variant="outline"
                 aria-label="Add bonus shiny"
                 onClick={() => setBonusMode("shiny-bonus")}
-                className="size-10 shadow-none md:h-10 md:w-auto md:px-4"
+                className="h-10 px-4"
               >
                 <span aria-hidden="true">✦</span>
-                <span aria-hidden="true" className="hidden md:inline">
+                <span aria-hidden="true" className="sm:hidden">
+                  Shiny
+                </span>
+                <span aria-hidden="true" className="hidden sm:inline">
                   Add bonus shiny
                 </span>
               </Button>
@@ -215,21 +218,26 @@ export function RoutesScreen(): ReactNode {
                 variant="outline"
                 aria-label="Add gift"
                 onClick={() => setBonusMode("gift")}
-                className="size-10 shadow-none md:h-10 md:w-auto md:px-4"
+                className="h-10 px-4"
               >
                 <GiftIcon aria-hidden="true" />
-                <span aria-hidden="true" className="hidden md:inline">
+                <span aria-hidden="true" className="sm:hidden">
+                  Gift
+                </span>
+                <span aria-hidden="true" className="hidden sm:inline">
                   Add gift
                 </span>
               </Button>
             )}
             <Button
               type="button"
+              aria-label="+ Add route"
               aria-expanded={addOpen}
-              className="bg-flag text-foreground shadow-block hover:bg-flag/90"
+              className="h-10 bg-flag px-4 text-foreground shadow-block hover:bg-flag/90"
               onClick={() => setAddOpen((open) => !open)}
             >
-              + Add route
+              <span className="sm:hidden">+ Route</span>
+              <span className="hidden sm:inline">+ Add route</span>
             </Button>
           </div>
         }
