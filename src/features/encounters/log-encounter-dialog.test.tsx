@@ -108,7 +108,7 @@ describe("LogEncounterDialog dupes clause", () => {
       mons: [makeMon({ speciesId: "geodude", speciesIdCaught: "geodude" })],
     });
 
-    await user.click(screen.getByRole("radio", { name: "Skipped" }));
+    await user.click(screen.getByRole("button", { name: "Skipped" }));
     await user.type(screen.getByLabelText("Species (optional)"), "Geodude");
     await user.tab();
 
@@ -226,10 +226,10 @@ describe("LogEncounterDialog", () => {
 
     expect(screen.getByLabelText("Shiny")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("radio", { name: "Missed" }));
+    await user.click(screen.getByRole("button", { name: "Missed" }));
     expect(screen.queryByLabelText("Shiny")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("radio", { name: "Caught" }));
+    await user.click(screen.getByRole("button", { name: "Caught" }));
     expect(screen.getByLabelText("Shiny")).toBeInTheDocument();
   });
 
@@ -493,7 +493,7 @@ describe("LogEncounterDialog", () => {
     stubPokeApi({ "/pokemon?limit=100000": STUB_PENDING });
     const { adapter, onOpenChange } = renderDialog({});
 
-    await user.click(screen.getByRole("radio", { name: "Missed" }));
+    await user.click(screen.getByRole("button", { name: "Missed" }));
     expect(screen.getByRole("status")).toHaveTextContent("Loading Pokémon…");
 
     await user.type(screen.getByLabelText("Species"), "Pidgey");
@@ -591,7 +591,7 @@ describe("logging an encounter from the routes screen", () => {
       await user.tab();
       await user.type(screen.getByLabelText("Level caught"), "6");
     } else {
-      await user.click(screen.getByRole("radio", { name: outcomeLabel }));
+      await user.click(screen.getByRole("button", { name: outcomeLabel }));
       if (outcomeLabel === "Missed") {
         await user.type(screen.getByLabelText("Species"), "Geodude");
         await user.tab();
@@ -624,7 +624,7 @@ describe("logging an encounter from the routes screen", () => {
 
     const table = await screen.findByRole("table");
     await user.click(within(table).getByRole("button", { name: "Log encounter" }));
-    await user.click(screen.getByRole("radio", { name: "Missed" }));
+    await user.click(screen.getByRole("button", { name: "Missed" }));
     await user.click(screen.getByRole("button", { name: "Save encounter" }));
 
     expect(await screen.findByText("Choose a species from the list.")).toBeInTheDocument();
@@ -648,7 +648,7 @@ describe("logging an encounter from the routes screen", () => {
 
     const table = await screen.findByRole("table");
     await user.click(within(table).getByRole("button", { name: "Log encounter" }));
-    await user.click(screen.getByRole("radio", { name: "Skipped" }));
+    await user.click(screen.getByRole("button", { name: "Skipped" }));
     await user.click(screen.getByRole("button", { name: "Save encounter" }));
 
     await waitFor(() => {
