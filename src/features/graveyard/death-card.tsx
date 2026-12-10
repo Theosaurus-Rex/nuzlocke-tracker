@@ -1,3 +1,4 @@
+import { Pressable } from "@/components/pressable";
 import { ChevronDownIcon } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 
@@ -73,12 +74,11 @@ export function DeathCard({
             <Typography variant="number" tone="muted" className="uppercase">
               {shortDate(death.diedAt)}
             </Typography>
-            <button
-              type="button"
+            <Pressable
               aria-expanded={open}
               aria-controls={detailsId}
               aria-label={`Details for ${monTitle(mon)}`}
-              className="-m-1 flex size-9 cursor-pointer items-center justify-center focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="-m-1 flex size-9 items-center justify-center"
               onClick={() => setOpen((value) => !value)}
             >
               <ChevronDownIcon
@@ -86,7 +86,7 @@ export function DeathCard({
                 strokeWidth={2.5}
                 className={`size-6 transition-transform ${open ? "rotate-180" : ""}`}
               />
-            </button>
+            </Pressable>
           </span>
         </div>
       </div>

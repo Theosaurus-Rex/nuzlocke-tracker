@@ -37,17 +37,9 @@ export function EncounterDialogHeader({
         )}
       </div>
       <DialogClose
-        render={
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            aria-label="Close"
-            className={cn(alert && "text-foreground")}
-          />
-        }
+        render={<Button type="button" variant="outline" size="icon" aria-label="Close" />}
       >
-        <XIcon />
+        <XIcon className={cn(alert && "text-foreground")} />
       </DialogClose>
     </div>
   );

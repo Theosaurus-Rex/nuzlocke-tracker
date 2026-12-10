@@ -1,3 +1,4 @@
+import { Pressable } from "@/components/pressable";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVerticalIcon } from "lucide-react";
@@ -114,16 +115,15 @@ export function PartyCard({
         </Typography>
       )}
       <EditMonButton mon={mon} onEdit={onEdit} />
-      <button
-        type="button"
+      <Pressable
         ref={setActivatorNodeRef}
         aria-label={`Reorder ${title}`}
         onKeyDown={onHandleKeyDown}
         {...attributes}
-        className="absolute top-1 left-1 z-20 cursor-grab p-0.5 text-muted-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="absolute top-1 left-1 z-20 cursor-grab p-0.5 text-muted-foreground"
       >
         <GripVerticalIcon aria-hidden="true" className="size-4" />
-      </button>
+      </Pressable>
       {cap !== null && isOverCap(mon.level, cap) && (
         <StatusChip
           status="pending"

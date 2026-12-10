@@ -1,8 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { cn } from "cn";
 
-import { CHIP_SHAPE } from "@/components/chip";
-import { statusChipFill } from "@/components/status-chip";
+import { StatusChip } from "@/components/status-chip";
 import { Typography } from "@/components/typography";
 import { Button } from "@/components/ui/button";
 import { useDeleteCustomFight, useUndoClearFight } from "@/storage/mutations";
@@ -16,18 +14,9 @@ export function LogAttemptButton({
   onClick: () => void;
 }): ReactNode {
   return (
-    <button
-      type="button"
-      aria-label={`Log attempt at ${fightName}`}
-      onClick={onClick}
-      className={cn(
-        CHIP_SHAPE,
-        statusChipFill("log"),
-        "cursor-pointer focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-      )}
-    >
+    <StatusChip status="log" aria-label={`Log attempt at ${fightName}`} onClick={onClick}>
       Log
-    </button>
+    </StatusChip>
   );
 }
 

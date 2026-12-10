@@ -1,3 +1,4 @@
+import { Pressable } from "@/components/pressable";
 import { createColumnHelper, tableFeatures, useTable } from "@tanstack/react-table";
 
 import { CHIP_SHAPE } from "@/components/chip";
@@ -26,17 +27,16 @@ function StatusCell({ row, onLogEncounter }: { row: RouteRow; onLogEncounter: ()
 
   if (canLogEncounter(row)) {
     return (
-      <button
-        type="button"
+      <StatusChip
+        status={chip.status}
         aria-label="Log encounter"
         onClick={(event) => {
           event.stopPropagation();
           onLogEncounter();
         }}
-        className="cursor-pointer"
       >
-        <StatusChip status={chip.status}>{chip.label}</StatusChip>
-      </button>
+        {chip.label}
+      </StatusChip>
     );
   }
 
@@ -131,8 +131,7 @@ export function RouteTable({
                 {routeRow.route.name}
               </Typography>
             ) : (
-              <button
-                type="button"
+              <Pressable
                 aria-label={
                   action.kind === "edit"
                     ? `Open ${routeRow.route.name}`
@@ -142,10 +141,10 @@ export function RouteTable({
                   event.stopPropagation();
                   handleRowTap(routeRow);
                 }}
-                className={cn(nameClassName, "cursor-pointer bg-transparent p-0 text-left")}
+                className={cn(nameClassName, "bg-transparent p-0 text-left")}
               >
                 {routeRow.route.name}
-              </button>
+              </Pressable>
             )}
             {routeRow.route.isCustom && (
               <span className={cn(CHIP_SHAPE, "text-muted-foreground ml-2")}>Custom</span>
