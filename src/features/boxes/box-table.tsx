@@ -1,3 +1,4 @@
+import { Pressable } from "@/components/pressable";
 import {
   createColumnHelper,
   createSortedRowModel,
@@ -103,19 +104,18 @@ export function BoxTable({
         columnHelper.accessor((mon) => boxSortValue(mon, "name"), {
           ...sortable("name", "Name"),
           cell: ({ row }) => (
-            <button
-              type="button"
+            <Pressable
               aria-label={`Edit ${monTitle(row.original)}`}
               onClick={(event) => {
                 event.stopPropagation();
                 onEdit(row.original.id);
               }}
-              className="cursor-pointer bg-transparent p-0 text-left focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="bg-transparent p-0 text-left"
             >
               <Typography as="span" variant="strong">
                 {monTitle(row.original)}
               </Typography>
-            </button>
+            </Pressable>
           ),
         }),
         columnHelper.accessor((mon) => boxSortValue(mon, "species"), {
@@ -208,14 +208,13 @@ export function BoxTable({
                 {header.isPlaceholder ? null : (
                   <Typography as="span" variant="eyebrow" tone="ink">
                     {header.column.getCanSort() ? (
-                      <button
-                        type="button"
+                      <Pressable
                         onClick={header.column.getToggleSortingHandler()}
-                        className="inline-flex cursor-pointer items-center gap-1 bg-transparent p-0 uppercase hover:bg-background focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                        className="inline-flex items-center gap-1 bg-transparent p-0 uppercase hover:bg-background"
                       >
                         <table.FlexRender header={header} />
                         <SortIcon direction={header.column.getIsSorted()} />
-                      </button>
+                      </Pressable>
                     ) : (
                       <table.FlexRender header={header} />
                     )}

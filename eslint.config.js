@@ -4,6 +4,13 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 import eslintConfigPrettier from "eslint-config-prettier";
 
+const SHARED_BUTTON =
+  "JSXOpeningElement[name.name=/^(Button|Toggle|ToggleGroupItem)$/] > JSXAttribute[name.name='className'] ";
+const RESTYLE =
+  "/(^|\\s)([a-z-]+:)*(bg-|text-(?!left|center|right|start|end|wrap|nowrap|balance|pretty)|border|shadow|rounded|h-|min-h-|size-|p[xytrbl]?-)/";
+const RESTYLE_MESSAGE =
+  "Don't restyle <Button>/<Toggle>/<ToggleGroupItem>. Pick a variant, or add one in src/components/ui/ and document it in docs/design/block-shadow.md.";
+
 export default tseslint.config(
   {
     ignores: [
@@ -82,6 +89,30 @@ export default tseslint.config(
         {
           selector: "JSXAttribute[name.name='className'] Literal[value=/text-\\[/]",
           message: "Arbitrary text sizes are not allowed here. Use a <Typography> variant.",
+        },
+        {
+          selector: "JSXOpeningElement[name.name='button']",
+          message:
+            "Use <Button>, a ToggleGroup, or <Pressable> from @/components/pressable. Raw buttons drift from the design.",
+        },
+        {
+          selector: `${SHARED_BUTTON}Literal[value=${RESTYLE}]`,
+          message: RESTYLE_MESSAGE,
+        },
+        {
+          selector: `${SHARED_BUTTON}TemplateElement[value.raw=${RESTYLE}]`,
+          message: RESTYLE_MESSAGE,
+        },
+        {
+          selector: "CallExpression[callee.name='buttonVariants'] Property[key.name='className']",
+          message:
+            "buttonVariants takes a variant and size only. Add a variant to button.tsx instead.",
+        },
+        {
+          selector:
+            "CallExpression[callee.name='cn'] > CallExpression[callee.name='buttonVariants']",
+          message:
+            "buttonVariants already merges its classes. Pick a variant instead of adding classes.",
         },
       ],
     },

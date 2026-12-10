@@ -1,3 +1,4 @@
+import { Pressable } from "@/components/pressable";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import type { ReactNode } from "react";
 
@@ -54,9 +55,8 @@ export function FilledSlot({
   } = useDraggable({ id: mon.id });
   return (
     <li ref={setDropRef} className="aspect-square">
-      <button
+      <Pressable
         ref={setDragRef}
-        type="button"
         {...attributes}
         {...listeners}
         aria-label={`Edit ${monTitle(mon)}`}
@@ -68,13 +68,13 @@ export function FilledSlot({
           }
         }}
         className={cn(
-          "flex size-full cursor-pointer items-center justify-center border-[1.5px] border-border bg-card focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+          "flex size-full items-center justify-center border-[1.5px] border-border bg-card",
           isDragging && "opacity-30",
           isOver && !isDragging && DROP_TARGET,
         )}
       >
         <MonSprite mon={mon} compact={compact} />
-      </button>
+      </Pressable>
     </li>
   );
 }

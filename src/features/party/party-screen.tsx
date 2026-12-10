@@ -1,3 +1,4 @@
+import { Pressable } from "@/components/pressable";
 import {
   DndContext,
   KeyboardSensor,
@@ -88,14 +89,13 @@ function orderedBy(party: Mon[], ids: readonly string[] | null): Mon[] {
 function EmptySlotTile({ disabled, onAdd }: { disabled: boolean; onAdd: () => void }): ReactNode {
   return (
     <li>
-      <button
-        type="button"
+      <Pressable
         disabled={disabled}
         onClick={onAdd}
-        className="flex min-h-24 w-full cursor-pointer items-center justify-center border-[1.5px] border-dashed border-placeholder bg-transparent p-4 text-center text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent md:min-h-64"
+        className="flex min-h-24 w-full items-center justify-center border-[1.5px] border-dashed border-placeholder bg-transparent p-4 text-center text-muted-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent md:min-h-64"
       >
         {disabled ? "empty · box is empty" : "empty · add from box"}
-      </button>
+      </Pressable>
     </li>
   );
 }

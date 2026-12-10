@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { CHIP_SHAPE } from "./chip";
 import { cn } from "@/lib/utils";
@@ -56,16 +56,30 @@ export function statusChipFill(status: StatusChipStatus): string {
   return GROUP_CLASSES[STATUS_GROUP[status]];
 }
 
-export interface StatusChipProps {
+export interface StatusChipProps extends Omit<ComponentProps<"button">, "type" | "children"> {
   status: StatusChipStatus;
   children?: ReactNode;
-  className?: string;
 }
 
-export function StatusChip({ status, children, className }: StatusChipProps) {
-  return (
-    <span className={cn(CHIP_SHAPE, statusChipFill(status), className)}>
-      {children ?? status.replace("-", " ")}
-    </span>
-  );
+export function StatusChip({ status, children, className, onClick, ...rest }: StatusChipProps) {
+  const label = children ?? status.replace("-", " ");
+  const classes = cn(CHIP_SHAPE, statusChipFill(status), className);
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className={cn(
+          classes,
+          "cursor-pointer focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        )}
+        {...rest}
+      >
+        {label}
+      </button>
+    );
+  }
+
+  return <span className={classes}>{label}</span>;
 }

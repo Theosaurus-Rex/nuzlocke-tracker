@@ -29,6 +29,11 @@ has the palette, the type rules and the component shapes, measured out of the ca
 rather than eyeballed from a PNG. The lo-fi set's Patrick Hand / sketch-border styling was never
 the intended look.
 
+> Enforced, not merely agreed: screens cannot use a raw `<button>` or restyle `Button`, `Toggle`
+> or `ToggleGroupItem` with colour, border, shadow, size or radius classes. `no-restricted-syntax`
+> in `eslint.config.js` fails `pnpm lint` on both. Add a variant instead and document it in
+> `docs/design/block-shadow.md`.
+
 Backlog, milestones and dependency order:
 https://claude.ai/code/artifact/18a760bb-38e5-4834-98f6-348d08002270
 

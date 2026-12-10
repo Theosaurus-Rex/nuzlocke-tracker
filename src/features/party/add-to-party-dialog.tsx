@@ -1,3 +1,4 @@
+import { Pressable } from "@/components/pressable";
 import { useState, type ReactNode } from "react";
 
 import { SearchInput } from "@/components/search-input";
@@ -66,12 +67,11 @@ export function AddToPartyDialog({ open, onOpenChange, boxed }: AddToPartyDialog
             <ul className="flex flex-col gap-2">
               {matches.map((mon) => (
                 <li key={mon.id}>
-                  <button
-                    type="button"
+                  <Pressable
                     aria-label={`Add ${monTitle(mon)} to the party`}
                     disabled={move.isPending}
                     onClick={() => pick(mon)}
-                    className="flex w-full cursor-pointer items-center gap-3 border-[1.5px] border-border bg-card px-3 py-2 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="flex w-full items-center gap-3 border-[1.5px] border-border bg-card px-3 py-2 text-left hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <SpeciesSprite
                       speciesId={mon.speciesId}
@@ -81,7 +81,7 @@ export function AddToPartyDialog({ open, onOpenChange, boxed }: AddToPartyDialog
                     />
                     <span className="min-w-0 flex-1 truncate font-bold">{rowLabel(mon)}</span>
                     <span className="font-mono text-sm text-muted-foreground">L{mon.level}</span>
-                  </button>
+                  </Pressable>
                 </li>
               ))}
             </ul>

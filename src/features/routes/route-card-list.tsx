@@ -1,3 +1,4 @@
+import { Pressable } from "@/components/pressable";
 import type { ReactNode } from "react";
 
 import { CHIP_SHAPE } from "@/components/chip";
@@ -84,16 +85,16 @@ function RouteCardBadges({
     <div className="flex flex-wrap items-center gap-1.5">
       <SpeciesTypeBadge speciesId={rowSpeciesId(row)} generation={generation} />
       {canLogEncounter(row) ? (
-        <button
-          type="button"
+        <StatusChip
+          status={chip.status}
           aria-label="Log encounter"
           onClick={(event) => {
             event.stopPropagation();
             onLog();
           }}
         >
-          <StatusChip status={chip.status}>{chip.label}</StatusChip>
-        </button>
+          {chip.label}
+        </StatusChip>
       ) : (
         <StatusChip status={chip.status}>{chip.label}</StatusChip>
       )}
@@ -167,8 +168,7 @@ export function RouteCardList({
                     {row.route.name}
                   </Typography>
                 ) : (
-                  <button
-                    type="button"
+                  <Pressable
                     aria-label={
                       action.kind === "edit" ? `Open ${row.route.name}` : `Log ${row.route.name}`
                     }
@@ -176,10 +176,10 @@ export function RouteCardList({
                       event.stopPropagation();
                       handleRowTap();
                     }}
-                    className={cn(nameClassName, "cursor-pointer bg-transparent p-0 text-left")}
+                    className={cn(nameClassName, "bg-transparent p-0 text-left")}
                   >
                     {row.route.name}
-                  </button>
+                  </Pressable>
                 )}
               </div>
               <RouteCardSubtitle row={row} />

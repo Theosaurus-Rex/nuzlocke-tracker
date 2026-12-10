@@ -212,7 +212,8 @@ sentence with a function over `textContent`.
 ### Button
 
 `<Button variant="…" size="…">`. Screens pick a variant and a size and never override colour,
-height or shadow in `className`. Layout classes such as margins and width are fine.
+height or shadow in `className`. Layout classes such as margins and width are fine. `pnpm lint`
+enforces this in screens.
 
 | Variant | Use for |
 |---|---|
@@ -234,7 +235,8 @@ several, from a row. It sets the pressed colour, focus ring, disabled state, arr
 `aria-pressed` in one place. Screens pick a variant and never override pressed colours in
 `className`. Layout classes and state classes such as the drag drop target are fine. Give every
 group an `aria-label` or `aria-labelledby`. A single-choice group never lets the chosen option be
-cleared. A lone on/off button uses `<Toggle>`, which has the `square` look.
+cleared. A lone on/off button uses `<Toggle>`, which has the `square` look. `pnpm lint` enforces
+the no-override rule in screens.
 
 | Variant | Use for |
 |---|---|
@@ -243,6 +245,14 @@ cleared. A lone on/off button uses `<Toggle>`, which has the `square` look.
 | `tab` | separate boxes, such as the Box view switch and the box tabs |
 | `status` | filter chips filled by status, in multiple mode, such as the route counters |
 | `square` | `Toggle` for one on/off choice, such as the Shiny star |
+
+### Pressable
+
+`<Pressable>` from `@/components/pressable` is a plain `<button>` with the pointer cursor and the
+focus ring. Use it for things you click that are not drawn as buttons, such as a whole row, a tile,
+an overlay, a drag grip, a route name or a chevron. It takes any `className`, since these have
+their own layouts. Anything drawn as a button uses `<Button>`, and a choose-one row uses a toggle
+group.
 
 ### Surface
 
