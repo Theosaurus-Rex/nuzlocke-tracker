@@ -58,6 +58,27 @@ export interface CatchEncounterResult {
   mon: Mon;
 }
 
+function useRunMutation<TResult, TInput>(
+  persist: (adapter: StorageAdapter, input: TInput) => Promise<TResult>,
+  runIdOf: (result: TResult, input: TInput) => string,
+  options: { refreshRunList?: boolean } = {},
+): UseMutationResult<TResult, Error, TInput> {
+  const adapter = useStorage();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: TInput) => persist(adapter, input),
+    onSuccess: async (result, input) => {
+      await Promise.all([
+        invalidateRun(queryClient, runIdOf(result, input)),
+        options.refreshRunList
+          ? queryClient.invalidateQueries({ queryKey: queryKeys.runs() })
+          : undefined,
+      ]);
+    },
+  });
+}
+
 const partyOf = (mons: readonly Mon[]): Mon[] => mons.filter((mon) => mon.status === "party");
 
 /**
@@ -117,15 +138,7 @@ export function useCatchEncounter(): UseMutationResult<
   Error,
   CatchEncounterInput
 > {
-  const adapter = useStorage();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: CatchEncounterInput) => persistCatch(adapter, input),
-    onSuccess: async (result) => {
-      await invalidateRun(queryClient, result.encounter.runId);
-    },
-  });
+  return useRunMutation(persistCatch, (result) => result.encounter.runId);
 }
 
 export interface LogEncounterInput {
@@ -209,15 +222,7 @@ async function persistLogEncounter(
 }
 
 export function useLogEncounter(): UseMutationResult<LogEncounterResult, Error, LogEncounterInput> {
-  const adapter = useStorage();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: LogEncounterInput) => persistLogEncounter(adapter, input),
-    onSuccess: async (result) => {
-      await invalidateRun(queryClient, result.encounter.runId);
-    },
-  });
+  return useRunMutation(persistLogEncounter, (result) => result.encounter.runId);
 }
 
 export interface CatchBonusInput {
@@ -275,15 +280,7 @@ export function persistCatchShinyBonus(
 }
 
 export function useCatchBonus(): UseMutationResult<Mon, Error, CatchBonusInput> {
-  const adapter = useStorage();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: CatchBonusInput) => persistCatchBonus(adapter, input),
-    onSuccess: async (mon) => {
-      await invalidateRun(queryClient, mon.runId);
-    },
-  });
+  return useRunMutation(persistCatchBonus, (mon) => mon.runId);
 }
 
 export interface AmendMonInput {
@@ -322,15 +319,7 @@ export async function persistAmendMon(adapter: StorageAdapter, input: AmendMonIn
 }
 
 export function useAmendMon(): UseMutationResult<Mon, Error, AmendMonInput> {
-  const adapter = useStorage();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: AmendMonInput) => persistAmendMon(adapter, input),
-    onSuccess: async (mon) => {
-      await invalidateRun(queryClient, mon.runId);
-    },
-  });
+  return useRunMutation(persistAmendMon, (mon) => mon.runId);
 }
 
 /**
@@ -364,18 +353,7 @@ async function persistDeleteRun(adapter: StorageAdapter, runId: string): Promise
  * queryKeys.runs() list key, which invalidateRun deliberately skips (see queries.ts).
  */
 export function useDeleteRun(): UseMutationResult<void, Error, string> {
-  const adapter = useStorage();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (runId: string) => persistDeleteRun(adapter, runId),
-    onSuccess: async (_result, runId) => {
-      await Promise.all([
-        invalidateRun(queryClient, runId),
-        queryClient.invalidateQueries({ queryKey: queryKeys.runs() }),
-      ]);
-    },
-  });
+  return useRunMutation(persistDeleteRun, (_result, runId) => runId, { refreshRunList: true });
 }
 
 export interface CreateRunInput {
@@ -410,18 +388,7 @@ export async function persistCreateRun(
  * `queryKeys.runs()` list key in addition to the new run's per-run keys.
  */
 export function useCreateRun(): UseMutationResult<Run, Error, CreateRunInput> {
-  const adapter = useStorage();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: CreateRunInput) => persistCreateRun(adapter, input),
-    onSuccess: async (run) => {
-      await Promise.all([
-        invalidateRun(queryClient, run.id),
-        queryClient.invalidateQueries({ queryKey: queryKeys.runs() }),
-      ]);
-    },
-  });
+  return useRunMutation(persistCreateRun, (run) => run.id, { refreshRunList: true });
 }
 
 export interface AddCustomRouteInput {
@@ -445,15 +412,7 @@ export async function persistAddCustomRoute(
 }
 
 export function useAddCustomRoute(): UseMutationResult<Route, Error, AddCustomRouteInput> {
-  const adapter = useStorage();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: AddCustomRouteInput) => persistAddCustomRoute(adapter, input),
-    onSuccess: async (route) => {
-      await invalidateRun(queryClient, route.runId);
-    },
-  });
+  return useRunMutation(persistAddCustomRoute, (route) => route.runId);
 }
 
 export interface DeleteCustomRouteInput {
@@ -480,15 +439,7 @@ async function persistDeleteCustomRoute(
 }
 
 export function useDeleteCustomRoute(): UseMutationResult<void, Error, DeleteCustomRouteInput> {
-  const adapter = useStorage();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: DeleteCustomRouteInput) => persistDeleteCustomRoute(adapter, input),
-    onSuccess: async (_result, input) => {
-      await invalidateRun(queryClient, input.route.runId);
-    },
-  });
+  return useRunMutation(persistDeleteCustomRoute, (_result, input) => input.route.runId);
 }
 
 export interface AddCustomFightInput {
@@ -536,15 +487,7 @@ export async function persistAddCustomFight(
 }
 
 export function useAddCustomFight(): UseMutationResult<Fight, Error, AddCustomFightInput> {
-  const adapter = useStorage();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: AddCustomFightInput) => persistAddCustomFight(adapter, input),
-    onSuccess: async (fight) => {
-      await invalidateRun(queryClient, fight.runId);
-    },
-  });
+  return useRunMutation(persistAddCustomFight, (fight) => fight.runId);
 }
 
 export interface DeleteCustomFightInput {
@@ -570,15 +513,7 @@ export async function persistDeleteCustomFight(
 }
 
 export function useDeleteCustomFight(): UseMutationResult<void, Error, DeleteCustomFightInput> {
-  const adapter = useStorage();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: DeleteCustomFightInput) => persistDeleteCustomFight(adapter, input),
-    onSuccess: async (_result, input) => {
-      await invalidateRun(queryClient, input.fight.runId);
-    },
-  });
+  return useRunMutation(persistDeleteCustomFight, (_result, input) => input.fight.runId);
 }
 
 export interface ResetEncounterInput {
@@ -611,15 +546,7 @@ export async function persistResetEncounter(
 }
 
 export function useResetEncounter(): UseMutationResult<void, Error, ResetEncounterInput> {
-  const adapter = useStorage();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: ResetEncounterInput) => persistResetEncounter(adapter, input),
-    onSuccess: async (_result, input) => {
-      await invalidateRun(queryClient, input.encounter.runId);
-    },
-  });
+  return useRunMutation(persistResetEncounter, (_result, input) => input.encounter.runId);
 }
 
 export interface LogDeathInput {
@@ -695,15 +622,7 @@ export async function persistEditDeath(
 }
 
 export function useEditDeath(): UseMutationResult<Death, Error, EditDeathInput> {
-  const adapter = useStorage();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: EditDeathInput) => persistEditDeath(adapter, input),
-    onSuccess: async (death) => {
-      await invalidateRun(queryClient, death.runId);
-    },
-  });
+  return useRunMutation(persistEditDeath, (death) => death.runId);
 }
 
 export interface UndoDeathInput {
@@ -735,15 +654,7 @@ export async function persistUndoDeath(
 }
 
 export function useUndoDeath(): UseMutationResult<Mon, Error, UndoDeathInput> {
-  const adapter = useStorage();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: UndoDeathInput) => persistUndoDeath(adapter, input),
-    onSuccess: async (mon) => {
-      await invalidateRun(queryClient, mon.runId);
-    },
-  });
+  return useRunMutation(persistUndoDeath, (mon) => mon.runId);
 }
 
 export interface ReorderPartyInput {
@@ -837,75 +748,27 @@ export async function persistMoveMonToParty(
 }
 
 export function useMoveMonToParty(): UseMutationResult<Mon, Error, MoveMonToPartyInput> {
-  const adapter = useStorage();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: MoveMonToPartyInput) => persistMoveMonToParty(adapter, input),
-    onSuccess: async (mon) => {
-      await invalidateRun(queryClient, mon.runId);
-    },
-  });
+  return useRunMutation(persistMoveMonToParty, (mon) => mon.runId);
 }
 
 export function useMoveBoxedMon(): UseMutationResult<void, Error, MoveBoxedMonInput> {
-  const adapter = useStorage();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: MoveBoxedMonInput) => persistMoveBoxedMon(adapter, input),
-    onSuccess: async (_, input) => {
-      await invalidateRun(queryClient, input.runId);
-    },
-  });
+  return useRunMutation(persistMoveBoxedMon, (_result, input) => input.runId);
 }
 
 export function usePlaceMon(): UseMutationResult<void, Error, PlaceMonInput> {
-  const adapter = useStorage();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: PlaceMonInput) => persistPlaceMon(adapter, input),
-    onSuccess: async (_, input) => {
-      await invalidateRun(queryClient, input.runId);
-    },
-  });
+  return useRunMutation(persistPlaceMon, (_result, input) => input.runId);
 }
 
 export function useReorderParty(): UseMutationResult<void, Error, ReorderPartyInput> {
-  const adapter = useStorage();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: ReorderPartyInput) => persistReorderParty(adapter, input),
-    onSuccess: async (_, input) => {
-      await invalidateRun(queryClient, input.runId);
-    },
-  });
+  return useRunMutation(persistReorderParty, (_result, input) => input.runId);
 }
 
 export function useLevelParty(): UseMutationResult<void, Error, LevelPartyInput> {
-  const adapter = useStorage();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: LevelPartyInput) => persistLevelParty(adapter, input),
-    onSuccess: async (_, input) => {
-      await invalidateRun(queryClient, input.runId);
-    },
-  });
+  return useRunMutation(persistLevelParty, (_result, input) => input.runId);
 }
 
 export function useLogDeath(): UseMutationResult<LogDeathResult, Error, LogDeathInput> {
-  const adapter = useStorage();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: LogDeathInput) => persistLogDeath(adapter, input),
-    onSuccess: async (result) => {
-      await invalidateRun(queryClient, result.mon.runId);
-    },
-  });
+  return useRunMutation(persistLogDeath, (result) => result.mon.runId);
 }
 
 export interface FightLoss {
@@ -985,15 +848,7 @@ export function useLogFightAttempt(): UseMutationResult<
   Error,
   LogFightAttemptInput
 > {
-  const adapter = useStorage();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: LogFightAttemptInput) => persistLogFightAttempt(adapter, input),
-    onSuccess: async (result) => {
-      await invalidateRun(queryClient, result.fight.runId);
-    },
-  });
+  return useRunMutation(persistLogFightAttempt, (result) => result.fight.runId);
 }
 
 /** Leaves the deaths from the fight in place. */
@@ -1011,13 +866,5 @@ export async function persistUndoClearFight(
 }
 
 export function useUndoClearFight(): UseMutationResult<Fight, Error, string> {
-  const adapter = useStorage();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (fightId: string) => persistUndoClearFight(adapter, fightId),
-    onSuccess: async (fight) => {
-      await invalidateRun(queryClient, fight.runId);
-    },
-  });
+  return useRunMutation(persistUndoClearFight, (fight) => fight.runId);
 }
