@@ -238,14 +238,14 @@ export function RunListScreen(): ReactNode {
       <ScreenHeader
         title="Runs"
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
             <input
               type="search"
               value={search}
               onChange={handleSearchChange}
               aria-label="Search runs"
               placeholder="search runs…"
-              className="h-10 w-full border-[1.5px] border-border bg-background px-2.5 text-sm sm:w-56"
+              className="h-10 min-w-0 flex-1 border-[1.5px] border-border bg-background px-2.5 text-sm sm:w-56 sm:flex-none"
             />
             <Link to="/runs/new" className={buttonVariants({ variant: "flag", size: "header" })}>
               <span aria-hidden="true">+ </span>New run
