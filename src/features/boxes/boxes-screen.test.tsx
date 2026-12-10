@@ -159,6 +159,27 @@ describe("BoxesScreen", () => {
     expect(screen.getByText("0 stored")).toBeInTheDocument();
   });
 
+  it("keeps the grid as a drop target when only the party has mons", async () => {
+    const adapter = createMemoryAdapter();
+    const run = await seedRun(adapter);
+    await adapter.mons.put(
+      makeMonDraft(run.id, {
+        ...BOXED,
+        ...CHIKORITA,
+        nickname: "Partied",
+        status: "party",
+        partySlot: 0,
+        boxOrder: null,
+      }),
+    );
+
+    renderScreen(adapter, run.id);
+
+    expect(await screen.findByText("No one in your boxes yet")).toBeInTheDocument();
+    expect(screen.getByText("Drag a party mon into a box to store it.")).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Box slots", hidden: true })).toBeInTheDocument();
+  });
+
   describe("view toggle", () => {
     async function setup() {
       const adapter = createMemoryAdapter();

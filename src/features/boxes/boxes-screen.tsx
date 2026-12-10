@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SearchInput } from "@/components/search-input";
 import { ScreenHeader } from "@/components/screen-header";
+import { EmptyState } from "@/components/empty-state";
 import { Typography } from "@/components/typography";
 import {
   Select,
@@ -180,14 +181,19 @@ export function BoxesScreen(): ReactNode {
         </div>
       )}
       {!monsQuery.isPending && boxed.length === 0 && (
-        <Typography variant="body" tone="muted" className="p-4">
-          No one in your boxes yet
-        </Typography>
+        <EmptyState
+          title="No one in your boxes yet"
+          size={view === "grid" && party.length > 0 ? "compact" : "page"}
+        >
+          {view === "grid" && party.length > 0
+            ? "Drag a party mon into a box to store it."
+            : "Mons you catch and keep out of the party wait here."}
+        </EmptyState>
       )}
       {boxed.length > 0 && view === "list" && visible.length === 0 && (
-        <Typography variant="body" tone="muted" className="p-4">
-          No boxed mons match “{search.trim()}”
-        </Typography>
+        <EmptyState title={`No boxed mons match “${search.trim()}”`} size="compact">
+          Try a species, nickname, held item or ability.
+        </EmptyState>
       )}
       {(boxed.length > 0 || party.length > 0) && view === "grid" && (
         <BoxGrid runId={runId} mons={boxed} party={party} onEdit={openEditor} />

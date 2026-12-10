@@ -2,11 +2,12 @@ import { useState, type ReactNode } from "react";
 import { Navigate, useParams } from "react-router";
 
 import { ScreenHeader } from "@/components/screen-header";
+import { EmptyState } from "@/components/empty-state";
 import { Typography } from "@/components/typography";
 import { Button } from "@/components/ui/button";
 import { useDeaths, useFights, useMons, useRoutes, useRunGame } from "@/storage/queries";
 
-import { DeathTimeline, TimelineEmpty } from "./death-timeline";
+import { DeathTimeline } from "./death-timeline";
 import { LogDeathDialog } from "./log-death-dialog";
 import { groupDeathsByRoute } from "./timeline";
 
@@ -55,7 +56,11 @@ export function GraveyardScreen(): ReactNode {
           </Typography>
         )}
       </ScreenHeader>
-      {loaded && deaths.length === 0 && <TimelineEmpty />}
+      {loaded && deaths.length === 0 && (
+        <EmptyState title="No one has fallen yet">
+          Deaths you log are placed on the route where they happened.
+        </EmptyState>
+      )}
       {deaths.length > 0 && (
         <DeathTimeline
           timeline={groupDeathsByRoute(deaths, routesQuery.data ?? [])}

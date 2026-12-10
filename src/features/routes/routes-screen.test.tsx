@@ -152,6 +152,23 @@ describe("RoutesScreen", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("hints that nothing is logged until the first encounter exists", async () => {
+    const adapter = createMemoryAdapter();
+    const run = await adapter.runs.put(makeRunDraft());
+    const route = await adapter.routes.put(makeRouteDraft(run.id, { name: "Route 29", order: 1 }));
+    const hint = "Nothing logged yet. Tap a route to log what you found there.";
+
+    const { unmount } = renderScreen(adapter, run.id);
+    await findRouteInList("Route 29");
+    expect(screen.getByText(hint)).toBeInTheDocument();
+    unmount();
+
+    await adapter.encounters.put(makeEncounterDraft(run.id, route.id, { status: "missed" }));
+    renderScreen(adapter, run.id);
+    await findRouteInList("Route 29");
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+  });
+
   it("does not add a route on a blank name and shows a validation message", async () => {
     const adapter = createMemoryAdapter();
     const run = await adapter.runs.put(makeRunDraft());
@@ -288,7 +305,7 @@ describe("RoutesScreen", () => {
     const counters = screen.getByRole("group", { name: "Route counters" });
     await userEvent.click(within(counters).getByRole("button", { name: /caught/i }));
 
-    expect(await screen.findByText("No routes match the selected filters.")).toBeInTheDocument();
+    expect(await screen.findByText("No routes match these filters")).toBeInTheDocument();
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
 
@@ -436,7 +453,7 @@ describe("RoutesScreen", () => {
 
     await userEvent.type(screen.getByLabelText("Search routes"), "xyz");
 
-    expect(await screen.findByText('No routes match "xyz".')).toBeInTheDocument();
+    expect(await screen.findByText("No routes match “xyz”")).toBeInTheDocument();
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
 

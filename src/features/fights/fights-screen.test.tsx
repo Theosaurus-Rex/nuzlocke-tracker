@@ -126,6 +126,20 @@ function rowFor(table: { element: HTMLElement }, text: string): HTMLElement {
 }
 
 describe("FightsScreen", () => {
+  it("says so when the run has no fights", async () => {
+    const adapter = createMemoryAdapter();
+    const run = await adapter.runs.put({
+      name: "Empty Run",
+      game: "heartgold",
+      status: "active",
+      rules: DEFAULT_RULES,
+      finishedAt: null,
+    });
+    renderScreen(adapter, run.id);
+
+    expect(await screen.findByText("No fights yet")).toBeInTheDocument();
+  });
+
   it("lists the sections in order with their headers", async () => {
     const adapter = createMemoryAdapter();
     const { run } = await seed(adapter);

@@ -10,6 +10,7 @@ import { Link, Navigate } from "react-router";
 import { ScreenHeader } from "@/components/screen-header";
 import { StatusChip } from "@/components/status-chip";
 import { Surface } from "@/components/surface";
+import { EmptyState } from "@/components/empty-state";
 import { Typography } from "@/components/typography";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { summariseRun } from "@/domain/derive";
@@ -287,9 +288,12 @@ export function RunListScreen(): ReactNode {
 
       <div className="px-4 pb-4">
         {visibleRuns.length === 0 ? (
-          <Typography variant="body" tone="muted">
-            {query ? `No ${activeTab} runs match "${search.trim()}".` : `No ${activeTab} runs yet.`}
-          </Typography>
+          <EmptyState
+            size="compact"
+            title={
+              query ? `No ${activeTab} runs match “${search.trim()}”` : `No ${activeTab} runs yet`
+            }
+          />
         ) : (
           <ul className="grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2">
             {visibleRuns.map((run) => (

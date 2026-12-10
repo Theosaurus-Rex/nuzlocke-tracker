@@ -89,20 +89,3 @@ export function DeathTimeline({
     </div>
   );
 }
-
-export function TimelineEmpty(): ReactNode {
-  return (
-    <div className="flex flex-col items-center px-4 py-24 text-center">
-      <span
-        aria-hidden
-        className="mb-6 size-[70px] border-[1.5px] border-dashed border-placeholder"
-      />
-      <Typography as="h2" variant="heading">
-        No one has fallen yet
-      </Typography>
-      <Typography variant="body" tone="muted" className="mt-2 max-w-sm">
-        Deaths you log are placed on the route where they happened.
-      </Typography>
-    </div>
-  );
-}

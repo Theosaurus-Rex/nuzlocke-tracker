@@ -266,6 +266,16 @@ is white with the ink shadow. `alert` is a pale alert tint with the alert shadow
 hairline, the `heading`, and anything in `actions` pushed to the right. Children go on a line
 below the title, such as the persistence status on Settings.
 
+### Empty state
+
+`<EmptyState title="…">line</EmptyState>` is drawn from frames 7h and 7i. It has two sizes.
+
+`page` is the dashed 70px square, a `heading` and one muted line, centred with a lot of room above
+and below. Use it when there is nothing yet, such as a new run with no deaths, fights or routes.
+
+`compact` has no square. It is a `title` and one optional muted line, with less room. Use it when
+something exists but a search or filter hides it, or inside a dialog.
+
 ### Why these three and no more
 
 Counted on 2026-09-26 over the 32 screen and component files outside `components/ui/`:

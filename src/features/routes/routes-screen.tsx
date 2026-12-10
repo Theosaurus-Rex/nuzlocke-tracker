@@ -5,6 +5,7 @@ import { Navigate, useParams } from "react-router";
 import { SearchInput } from "@/components/search-input";
 import { ScreenHeader } from "@/components/screen-header";
 import { type StatusChipStatus } from "@/components/status-chip";
+import { EmptyState } from "@/components/empty-state";
 import { Typography } from "@/components/typography";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -257,6 +258,12 @@ export function RoutesScreen(): ReactNode {
         <RouteCounters counters={counters} activeFilters={activeFilters} onToggle={toggleFilter} />
       )}
 
+      {!loading && routes.length > 0 && encounters.length === 0 && (
+        <Typography as="p" variant="body" tone="muted" className="px-4 pt-4">
+          Nothing logged yet. Tap a route to log what you found there.
+        </Typography>
+      )}
+
       {addOpen && (
         <form
           className="flex flex-col gap-2 border-b-[1.5px] border-border bg-background p-4 sm:flex-row sm:items-start"
@@ -316,15 +323,17 @@ export function RoutesScreen(): ReactNode {
           Loading routes…
         </Typography>
       ) : routes.length === 0 ? (
-        <Typography as="p" variant="body" tone="muted" className="p-4">
-          No routes yet. Add one above to get started.
-        </Typography>
+        <EmptyState title="No routes yet">Add a route to start logging encounters.</EmptyState>
       ) : visibleRows.length === 0 ? (
-        <Typography as="p" variant="body" tone="muted" className="p-4">
-          {trimmedSearch !== ""
-            ? `No routes match "${trimmedSearch}".`
-            : "No routes match the selected filters."}
-        </Typography>
+        trimmedSearch !== "" ? (
+          <EmptyState title={`No routes match “${trimmedSearch}”`} size="compact">
+            Try a different name.
+          </EmptyState>
+        ) : (
+          <EmptyState title="No routes match these filters" size="compact">
+            Tap a chip again to turn it off.
+          </EmptyState>
+        )
       ) : (
         <>
           <div className="hidden overflow-x-auto border-[1.5px] border-t-0 border-border md:block">

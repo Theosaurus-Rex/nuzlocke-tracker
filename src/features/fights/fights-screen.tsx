@@ -3,6 +3,7 @@ import { Navigate, useParams } from "react-router";
 
 import { ScreenHeader } from "@/components/screen-header";
 import { StatusChip } from "@/components/status-chip";
+import { EmptyState } from "@/components/empty-state";
 import { Typography } from "@/components/typography";
 import { Button } from "@/components/ui/button";
 import { badgeCount, buildFightSections } from "@/domain/fight-list";
@@ -101,9 +102,9 @@ export function FightsScreen(): ReactNode {
         </Typography>
       </ScreenHeader>
       {loaded && sections.length === 0 && (
-        <Typography as="p" variant="body" tone="muted" className="p-4">
-          No fights for this run.
-        </Typography>
+        <EmptyState title="No fights yet">
+          Add the gyms and bosses you want to track with Add fight.
+        </EmptyState>
       )}
       {loaded && sections.length > 0 && (
         <>

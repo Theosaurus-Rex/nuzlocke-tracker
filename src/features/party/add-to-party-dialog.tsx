@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 
 import { SearchInput } from "@/components/search-input";
 import { SpeciesSprite } from "@/components/species-sprite";
+import { EmptyState } from "@/components/empty-state";
 import { Typography } from "@/components/typography";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import type { Mon } from "@/domain/types";
@@ -60,9 +61,7 @@ export function AddToPartyDialog({ open, onOpenChange, boxed }: AddToPartyDialog
             onChange={setQuery}
           />
           {matches.length === 0 ? (
-            <Typography as="p" variant="body" tone="muted">
-              No boxed mons match “{query}”
-            </Typography>
+            <EmptyState title={`No boxed mons match “${query}”`} size="compact" />
           ) : (
             <ul className="flex flex-col gap-2">
               {matches.map((mon) => (
