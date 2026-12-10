@@ -383,7 +383,7 @@ export function BoxGrid({
       </div>
       <DragOverlay dropAnimation={null}>
         {lifted && (
-          <div className="flex size-full -translate-x-1 -translate-y-1 -rotate-3 items-center justify-center border-[1.5px] border-border bg-flag-tint shadow-block">
+          <div className="flex size-full -translate-x-1 -translate-y-1 motion-safe:-rotate-3 items-center justify-center border-[1.5px] border-border bg-flag-tint shadow-block">
             <MonSprite mon={lifted} />
           </div>
         )}
