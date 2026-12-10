@@ -250,9 +250,9 @@ function EditMonForm({ mon, runId, rules, generation, onDone }: EditMonFormProps
                 className="mt-1"
               >
                 {evolved && `Evolved from ${speciesDisplayName(mon.speciesId)} · `}
-                <button type="button" className="underline" onClick={undoEvolve}>
+                <Button type="button" variant="link" size="inline" onClick={undoEvolve}>
                   Undo
-                </button>
+                </Button>
               </Typography>
             )}
           </div>

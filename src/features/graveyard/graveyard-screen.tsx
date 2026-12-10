@@ -38,9 +38,10 @@ export function GraveyardScreen(): ReactNode {
         actions={
           <Button
             type="button"
+            variant="alert"
+            size="header"
             aria-label="Log a death"
             disabled={!hasLiving}
-            className="bg-destructive text-white shadow-block hover:bg-destructive/90"
             onClick={() => setLogOpen(true)}
           >
             <span className="sm:hidden">+ Log</span>

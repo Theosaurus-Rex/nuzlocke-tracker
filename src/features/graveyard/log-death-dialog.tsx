@@ -473,11 +473,7 @@ function LogDeathForm({
         <Button type="button" variant="outline" onClick={onDone}>
           Cancel
         </Button>
-        <Button
-          type="submit"
-          disabled={save.isPending}
-          className="bg-destructive text-white hover:bg-destructive/90"
-        >
+        <Button type="submit" variant="alert" disabled={save.isPending}>
           {save.isPending ? "Saving…" : death ? "Save changes" : "Send to graveyard"}
         </Button>
       </div>

@@ -166,8 +166,7 @@ function RunCard({ run }: { run: Run }): ReactNode {
         {!confirmingDelete && (
           <Button
             size="sm"
-            variant="outline"
-            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+            variant="destructive"
             disabled={loading}
             onClick={() => setConfirmingDelete(true)}
           >
@@ -246,15 +245,9 @@ export function RunListScreen(): ReactNode {
               onChange={handleSearchChange}
               aria-label="Search runs"
               placeholder="search runs…"
-              className="h-8 w-full border-[1.5px] border-border bg-background px-2.5 text-sm sm:w-56"
+              className="h-10 w-full border-[1.5px] border-border bg-background px-2.5 text-sm sm:w-56"
             />
-            <Link
-              to="/runs/new"
-              className={cn(
-                buttonVariants({ size: "sm" }),
-                "bg-flag text-foreground shadow-block hover:bg-flag/90",
-              )}
-            >
+            <Link to="/runs/new" className={buttonVariants({ variant: "flag", size: "header" })}>
               <span aria-hidden="true">+ </span>New run
             </Link>
           </div>
@@ -267,7 +260,7 @@ export function RunListScreen(): ReactNode {
             const count = runs.filter((run) => run.status === status).length;
             const selected = status === activeTab;
             return (
-              <button
+              <Button
                 key={status}
                 type="button"
                 role="tab"
@@ -275,10 +268,8 @@ export function RunListScreen(): ReactNode {
                 onClick={() => {
                   setActiveTab(status);
                 }}
-                className={buttonVariants({
-                  size: "sm",
-                  variant: selected ? "secondary" : "ghost",
-                })}
+                size="sm"
+                variant={selected ? "secondary" : "ghost"}
               >
                 {/* One flex item, so the button's gap does not open up inside the brackets. */}
                 <span>
@@ -288,7 +279,7 @@ export function RunListScreen(): ReactNode {
                   </Typography>
                   )
                 </span>
-              </button>
+              </Button>
             );
           })}
         </div>

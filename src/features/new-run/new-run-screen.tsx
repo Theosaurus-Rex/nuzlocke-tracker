@@ -161,14 +161,11 @@ export function NewRunScreen(): ReactNode {
         actions={
           <div className="flex items-center gap-2">
             {hasRuns && (
-              <Link
-                to="/"
-                className={buttonVariants({ variant: "outline", className: "shadow-none" })}
-              >
+              <Link to="/" className={buttonVariants({ variant: "outline", size: "header" })}>
                 Cancel
               </Link>
             )}
-            <Button type="submit" disabled={createRun.isPending}>
+            <Button type="submit" size="header" disabled={createRun.isPending}>
               {createRun.isPending ? "Starting…" : "Start run"}
             </Button>
           </div>

@@ -199,9 +199,9 @@ export function RoutesScreen(): ReactNode {
               <Button
                 type="button"
                 variant="outline"
+                size="header"
                 aria-label="Add bonus shiny"
                 onClick={() => setBonusMode("shiny-bonus")}
-                className="h-10 px-4"
               >
                 <span aria-hidden="true">✦</span>
                 <span aria-hidden="true" className="sm:hidden">
@@ -216,9 +216,9 @@ export function RoutesScreen(): ReactNode {
               <Button
                 type="button"
                 variant="outline"
+                size="header"
                 aria-label="Add gift"
                 onClick={() => setBonusMode("gift")}
-                className="h-10 px-4"
               >
                 <GiftIcon aria-hidden="true" />
                 <span aria-hidden="true" className="sm:hidden">
@@ -231,9 +231,10 @@ export function RoutesScreen(): ReactNode {
             )}
             <Button
               type="button"
+              variant="flag"
+              size="header"
               aria-label="+ Add route"
               aria-expanded={addOpen}
-              className="h-10 bg-flag px-4 text-foreground shadow-block hover:bg-flag/90"
               onClick={() => setAddOpen((open) => !open)}
             >
               <span className="sm:hidden">+ Route</span>
