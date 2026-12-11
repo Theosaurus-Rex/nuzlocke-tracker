@@ -17,7 +17,7 @@ import { findDupe } from "@/domain/dupes";
 import { emptyMoveset } from "@/domain/moveset";
 import { validateEncounter, type EncounterField } from "@/domain/encounter-validation";
 import type { CatchDetails } from "@/domain/transitions";
-import type { Encounter, Gender, Mon, Moveset, Route, Rules } from "@/domain/types";
+import type { Encounter, Mon, Route, Rules } from "@/domain/types";
 import { useEvolutionLine } from "@/game/pokeapi/queries";
 import { speciesDisplayName } from "@/game/pokeapi/resolve";
 import { useCatchBonus, useLogEncounter } from "@/storage/mutations";
@@ -26,17 +26,10 @@ import { cn } from "@/lib/utils";
 
 import { EncounterDialogHeader } from "./encounter-dialog-header";
 import { monTitle } from "./mon-title";
-import {
-  AbilityField,
-  GenderField,
-  HeldItemField,
-  NatureField,
-  NicknameField,
-  ShinyField,
-} from "./mon-fields";
-import { MovesetField } from "./moveset-field";
+import { GenderField, MonTrailingFields, NicknameField, ShinyField } from "./mon-fields";
 import { PlacementField } from "./placement-field";
 import { SpeciesPicker } from "./species-picker";
+import { useMonDetails } from "./use-mon-details";
 
 type DialogMode = "encounter" | "shiny-bonus" | "gift";
 
@@ -166,16 +159,18 @@ function LogEncounterForm({
 
   const [outcome, setOutcome] = useState<Outcome>("caught");
   const [speciesId, setSpeciesId] = useState("");
-  const [nickname, setNickname] = useState("");
-  const [gender, setGender] = useState<Gender | null>(null);
+  const details = useMonDetails({
+    nickname: "",
+    gender: null,
+    nature: null,
+    ability: "",
+    heldItem: "",
+    moves: emptyMoveset(),
+    shiny: shinyBonus,
+  });
   const [levelCaughtText, setLevelCaughtText] = useState("");
   const [levelText, setLevelText] = useState("");
   const [levelTouched, setLevelTouched] = useState(false);
-  const [nature, setNature] = useState<string | null>(null);
-  const [ability, setAbility] = useState("");
-  const [heldItem, setHeldItem] = useState("");
-  const [moves, setMoves] = useState<Moveset>(emptyMoveset);
-  const [shiny, setShiny] = useState(shinyBonus);
   const [placement, setPlacement] = useState<"party" | "box">(
     countByMonStatus(mons).party < 6 ? "party" : "box",
   );
@@ -191,22 +186,16 @@ function LogEncounterForm({
       ? findDupe({ line: evolutionLine ?? [speciesId], mons })
       : undefined;
 
-  const details: CatchDetails = {
+  const catchDetails: CatchDetails = {
     speciesId,
     levelCaught: levelFromText(levelCaughtText),
     level: levelFromText(levelText),
     placement,
-    nickname: nickname.trim() === "" ? null : nickname,
-    gender,
-    nature,
-    ability: ability.trim() === "" ? null : ability,
-    heldItem: heldItem.trim() === "" ? null : heldItem,
-    moves,
-    shiny,
+    ...details.derived,
   };
 
   const errors: Partial<Record<EncounterField, string>> = submitted
-    ? validateEncounter({ outcome, details, rules })
+    ? validateEncounter({ outcome, details: catchDetails, rules })
     : {};
 
   function handleLevelCaughtChange(text: string): void {
@@ -229,13 +218,13 @@ function LogEncounterForm({
       return;
     }
 
-    if (Object.keys(validateEncounter({ outcome, details, rules })).length > 0) {
+    if (Object.keys(validateEncounter({ outcome, details: catchDetails, rules })).length > 0) {
       return;
     }
 
     if (bonus) {
       catchBonus.mutate(
-        { kind: shinyBonus ? "shiny" : "gift", runId, routeId: routeChoice, details },
+        { kind: shinyBonus ? "shiny" : "gift", runId, routeId: routeChoice, details: catchDetails },
         { onSuccess: onDone },
       );
       return;
@@ -246,13 +235,46 @@ function LogEncounterForm({
         runId,
         routeId,
         outcome,
-        details: outcome === "caught" ? details : undefined,
+        details: outcome === "caught" ? catchDetails : undefined,
         speciesId: outcome === "caught" ? undefined : speciesId.trim() === "" ? null : speciesId,
         existingEncounters,
       },
       { onSuccess: onDone },
     );
   }
+
+  const speciesBlock = (
+    <>
+      <Typography
+        as="label"
+        variant="eyebrow"
+        htmlFor="log-encounter-species"
+        className="mb-1 block"
+      >
+        {outcome === "skipped" ? "Species (optional)" : "Species"}
+      </Typography>
+      <SpeciesPicker
+        id="log-encounter-species"
+        value={speciesId}
+        onChange={setSpeciesId}
+        generation={generation}
+        aria-invalid={errors.speciesId !== undefined}
+        aria-describedby={errors.speciesId ? "log-encounter-species-error" : undefined}
+      />
+      {errors.speciesId && (
+        <Typography
+          as="p"
+          id="log-encounter-species-error"
+          variant="body"
+          tone="alert"
+          className="mt-1"
+        >
+          {errors.speciesId}
+        </Typography>
+      )}
+      {dupe && <DupeNotice mon={dupe} />}
+    </>
+  );
 
   return (
     <form className="flex min-h-0 flex-1 flex-col" onSubmit={handleSubmit} noValidate>
@@ -322,86 +344,28 @@ function LogEncounterForm({
           {outcome === "caught" && fields.shiny && (
             <ShinyField
               id="log-encounter-shiny"
-              value={shiny}
-              onChange={setShiny}
+              value={details.shiny}
+              onChange={details.setShiny}
               locked={shinyBonus}
             />
           )}
         </div>
 
         {outcome !== "caught" ? (
-          <div>
-            <Typography
-              as="label"
-              variant="eyebrow"
-              htmlFor="log-encounter-species"
-              className="mb-1 block"
-            >
-              {outcome === "missed" ? "Species" : "Species (optional)"}
-            </Typography>
-            <SpeciesPicker
-              id="log-encounter-species"
-              value={speciesId}
-              onChange={setSpeciesId}
-              generation={generation}
-              aria-invalid={errors.speciesId !== undefined}
-              aria-describedby={errors.speciesId ? "log-encounter-species-error" : undefined}
-            />
-            {errors.speciesId && (
-              <Typography
-                as="p"
-                id="log-encounter-species-error"
-                variant="body"
-                tone="alert"
-                className="mt-1"
-              >
-                {errors.speciesId}
-              </Typography>
-            )}
-            {dupe && <DupeNotice mon={dupe} />}
-          </div>
+          <div>{speciesBlock}</div>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <Typography
-                as="label"
-                variant="eyebrow"
-                htmlFor="log-encounter-species"
-                className="mb-1 block"
-              >
-                Species
-              </Typography>
-              <SpeciesPicker
-                id="log-encounter-species"
-                value={speciesId}
-                onChange={setSpeciesId}
-                generation={generation}
-                aria-invalid={errors.speciesId !== undefined}
-                aria-describedby={errors.speciesId ? "log-encounter-species-error" : undefined}
-              />
-              {errors.speciesId && (
-                <Typography
-                  as="p"
-                  id="log-encounter-species-error"
-                  variant="body"
-                  tone="alert"
-                  className="mt-1"
-                >
-                  {errors.speciesId}
-                </Typography>
-              )}
-              {dupe && <DupeNotice mon={dupe} />}
-            </div>
+            <div className="sm:col-span-2">{speciesBlock}</div>
 
             <NicknameField
               id="log-encounter-nickname"
-              value={nickname}
-              onChange={setNickname}
+              value={details.nickname}
+              onChange={details.setNickname}
               required={rules.nicknamesRequired}
               error={errors.nickname}
             />
 
-            {fields.gender && <GenderField value={gender} onChange={setGender} />}
+            {fields.gender && <GenderField value={details.gender} onChange={details.setGender} />}
 
             <div>
               <Typography
@@ -465,21 +429,7 @@ function LogEncounterForm({
               )}
             </div>
 
-            {fields.nature && (
-              <NatureField id="log-encounter-nature" value={nature} onChange={setNature} />
-            )}
-
-            {fields.ability && (
-              <AbilityField id="log-encounter-ability" value={ability} onChange={setAbility} />
-            )}
-
-            {fields.heldItem && (
-              <HeldItemField id="log-encounter-held-item" value={heldItem} onChange={setHeldItem} />
-            )}
-
-            <div className="sm:col-span-2">
-              <MovesetField id="log-encounter-move" value={moves} onChange={setMoves} />
-            </div>
+            <MonTrailingFields idPrefix="log-encounter" fields={fields} details={details} />
           </div>
         )}
 

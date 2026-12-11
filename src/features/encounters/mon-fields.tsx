@@ -6,11 +6,14 @@ import { Input } from "@/components/ui/input";
 import { Toggle } from "@/components/ui/toggle-group";
 import { Typography } from "@/components/typography";
 import type { Gender } from "@/domain/types";
+import type { MonFields } from "@/game/types";
 import { cn } from "@/lib/utils";
 
 import { AbilityPicker } from "./ability-picker";
 import { ItemPicker } from "./item-picker";
+import { MovesetField } from "./moveset-field";
 import { NaturePicker } from "./nature-picker";
+import type { MonDetails } from "./use-mon-details";
 
 const GENDERS: { value: Gender; label: string }[] = [
   { value: "male", label: "Male" },
@@ -187,5 +190,49 @@ export function HeldItemField({ id, value, onChange, error }: HeldItemFieldProps
         </Typography>
       )}
     </div>
+  );
+}
+
+export interface MonTrailingFieldsProps {
+  idPrefix: string;
+  fields: MonFields;
+  details: MonDetails;
+}
+
+export function MonTrailingFields({
+  idPrefix,
+  fields,
+  details,
+}: MonTrailingFieldsProps): ReactNode {
+  return (
+    <>
+      {fields.nature && (
+        <NatureField
+          id={`${idPrefix}-nature`}
+          value={details.nature}
+          onChange={details.setNature}
+        />
+      )}
+
+      {fields.ability && (
+        <AbilityField
+          id={`${idPrefix}-ability`}
+          value={details.ability}
+          onChange={details.setAbility}
+        />
+      )}
+
+      {fields.heldItem && (
+        <HeldItemField
+          id={`${idPrefix}-held-item`}
+          value={details.heldItem}
+          onChange={details.setHeldItem}
+        />
+      )}
+
+      <div className="sm:col-span-2">
+        <MovesetField id={`${idPrefix}-move`} value={details.moves} onChange={details.setMoves} />
+      </div>
+    </>
   );
 }
