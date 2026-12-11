@@ -1,22 +1,13 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 
-import { SpeciesSprite } from "@/components/species-sprite";
 import { Typography } from "@/components/typography";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   buildCause,
   CAUSE_TYPES,
-  STATUS_CAUSES,
   validateDeath,
   type CauseType,
   type DeathField,
@@ -26,22 +17,21 @@ import { countByMonStatus } from "@/domain/derive";
 import { MAX_PARTY_SIZE } from "@/domain/transitions";
 import type { Death, Fight, Mon, Route, StatusCause } from "@/domain/types";
 import { EncounterDialogHeader } from "@/features/encounters/encounter-dialog-header";
-import { monTitle } from "@/features/encounters/mon-title";
-import { PlacementField, type Placement } from "@/features/encounters/placement-field";
-import { speciesDisplayName } from "@/game/pokeapi/resolve";
-import { genderSymbol } from "@/lib/gender";
-import { joinPresent } from "@/lib/join-present";
 import { cn } from "@/lib/utils";
-import { useEditDeath, useLogDeath, useUndoDeath } from "@/storage/mutations";
+import { useEditDeath, useLogDeath } from "@/storage/mutations";
 import { useFights, useMons, useRoutes, useRunGame } from "@/storage/queries";
 
-import { AttackerFields } from "./attacker-fields";
-import { titleCase } from "./cause-text";
+import {
+  ItemSelect,
+  LostToField,
+  OTHER_TRAINER,
+  TrainerFields,
+  WhoDiedField,
+} from "./death-fields";
+import { UndoDeathConfirm } from "./undo-death-confirm";
 
 const UNKNOWN_ROUTE = "unknown";
 const UNKNOWN_ROUTE_ITEM = { value: UNKNOWN_ROUTE, label: "Unknown" };
-const OTHER_TRAINER = "other-trainer";
-const STATUS_ITEMS = STATUS_CAUSES.map((status) => ({ value: status, label: titleCase(status) }));
 
 function livingMons(mons: readonly Mon[]): Mon[] {
   const party = mons
@@ -52,11 +42,6 @@ function livingMons(mons: readonly Mon[]): Mon[] {
     .filter((mon) => mon.status === "box")
     .sort((a, b) => (layout.get(a.id) ?? 0) - (layout.get(b.id) ?? 0));
   return [...party, ...box];
-}
-
-function monLabel(mon: Mon): string {
-  const species = speciesDisplayName(mon.speciesId);
-  return mon.nickname !== null ? `“${mon.nickname}” ${species}` : species;
 }
 
 function initialValuesFrom(death: Death | undefined) {
@@ -73,14 +58,6 @@ function initialValuesFrom(death: Death | undefined) {
     routeChoice: death === undefined ? null : (death.routeId ?? UNKNOWN_ROUTE),
     notes: death?.notes ?? "",
   };
-}
-
-function FieldError({ id, message }: { id: string; message: string | undefined }): ReactNode {
-  return message === undefined ? null : (
-    <Typography as="p" id={id} variant="body" tone="alert" className="mt-1">
-      {message}
-    </Typography>
-  );
 }
 
 export interface LogDeathDialogProps {
@@ -185,9 +162,7 @@ function LogDeathForm({
     detail,
   };
   const errors: Partial<Record<DeathField, string>> = submitted ? validateDeath(values) : {};
-  const attacker = type === "trainer" || type === "wild";
 
-  const monItems = mons.map((m) => ({ value: m.id, label: monLabel(m) }));
   const fightItems = [
     { value: OTHER_TRAINER, label: "Other trainer" },
     ...[...fights].sort((a, b) => a.order - b.order).map((f) => ({ value: f.id, label: f.name })),
@@ -233,105 +208,29 @@ function LogDeathForm({
   return (
     <form className="flex min-h-0 flex-1 flex-col" onSubmit={handleSubmit} noValidate>
       <div className="flex-1 space-y-4 overflow-y-auto p-4">
-        <div>
-          {death ? (
-            <Typography as="span" id="log-death-mon-label" variant="eyebrow" className="mb-1 block">
-              Who died
-            </Typography>
-          ) : (
-            <Typography as="label" variant="eyebrow" htmlFor="log-death-mon" className="mb-1 block">
-              Who died
-            </Typography>
-          )}
-          {death ? (
-            <div
-              role="group"
-              aria-labelledby="log-death-mon-label"
-              className="border-[1.5px] border-border bg-card px-3 py-2"
-            >
-              <MonOption mon={mon} routeName={routeName} />
-            </div>
-          ) : (
-            <Select items={monItems} value={mon.id} onValueChange={(next) => setMonChoice(next)}>
-              <SelectTrigger
-                id="log-death-mon"
-                className="w-full bg-card py-2 data-[size=default]:h-auto"
-              >
-                <SelectValue>
-                  {(id: string) => (
-                    <MonOption mon={mons.find((m) => m.id === id) ?? mon} routeName={routeName} />
-                  )}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent alignItemWithTrigger={false}>
-                {mons.map((m) => (
-                  <SelectItem key={m.id} value={m.id}>
-                    <MonOption mon={m} routeName={routeName} />
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        </div>
+        <WhoDiedField
+          editing={death !== undefined}
+          mon={mon}
+          mons={mons}
+          routeName={routeName}
+          onMonChange={setMonChoice}
+        />
 
-        {attacker ? (
-          <div role="group" aria-labelledby="log-death-lost-to">
-            <Typography as="span" variant="eyebrow" id="log-death-lost-to" className="mb-1 block">
-              Lost to *
-            </Typography>
-            <AttackerFields
-              idPrefix="log-death"
-              generation={generation}
-              speciesId={speciesId}
-              levelText={levelText}
-              move={move}
-              errors={errors}
-              onSpeciesChange={setSpeciesId}
-              onLevelChange={setLevelText}
-              onMoveChange={setMove}
-            />
-          </div>
-        ) : (
-          <div>
-            <Typography
-              as="label"
-              variant="eyebrow"
-              htmlFor="log-death-lost-to-field"
-              className="mb-1 block"
-            >
-              Lost to *
-            </Typography>
-            {type === "status" ? (
-              <Select
-                items={STATUS_ITEMS}
-                value={status}
-                onValueChange={(next) => setStatus(next!)}
-              >
-                <SelectTrigger id="log-death-lost-to-field" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {STATUS_ITEMS.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : (
-              <>
-                <Input
-                  id="log-death-lost-to-field"
-                  value={detail}
-                  onChange={(event) => setDetail(event.target.value)}
-                  aria-invalid={errors.detail !== undefined}
-                  aria-describedby={errors.detail ? "log-death-detail-error" : undefined}
-                />
-                <FieldError id="log-death-detail-error" message={errors.detail} />
-              </>
-            )}
-          </div>
-        )}
+        <LostToField
+          type={type}
+          generation={generation}
+          speciesId={speciesId}
+          levelText={levelText}
+          move={move}
+          status={status}
+          detail={detail}
+          errors={errors}
+          onSpeciesChange={setSpeciesId}
+          onLevelChange={setLevelText}
+          onMoveChange={setMove}
+          onStatusChange={setStatus}
+          onDetailChange={setDetail}
+        />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
@@ -352,52 +251,15 @@ function LogDeathForm({
             </ToggleGroup>
           </div>
 
-          {type === "trainer" && (
-            <div>
-              <Typography
-                as="label"
-                variant="eyebrow"
-                htmlFor="log-death-fight"
-                className="mb-1 block"
-              >
-                Trainer
-              </Typography>
-              <Select
-                items={fightItems}
-                value={fightChoice}
-                onValueChange={(next) => setFightChoice(next ?? OTHER_TRAINER)}
-              >
-                <SelectTrigger id="log-death-fight" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent alignItemWithTrigger={false}>
-                  {fightItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          {type === "trainer" && fightId === null && (
-            <div>
-              <Typography
-                as="label"
-                variant="eyebrow"
-                htmlFor="log-death-trainer"
-                className="mb-1 block"
-              >
-                Trainer name (optional)
-              </Typography>
-              <Input
-                id="log-death-trainer"
-                value={trainerName}
-                onChange={(event) => setTrainerName(event.target.value)}
-              />
-            </div>
-          )}
+          <TrainerFields
+            type={type}
+            fightItems={fightItems}
+            fightChoice={fightChoice}
+            fightId={fightId}
+            trainerName={trainerName}
+            onFightChange={setFightChoice}
+            onTrainerNameChange={setTrainerName}
+          />
 
           <div>
             <Typography
@@ -408,22 +270,13 @@ function LogDeathForm({
             >
               Where
             </Typography>
-            <Select
+            <ItemSelect
+              id="log-death-where"
               items={routeItems}
               value={routeValue}
               onValueChange={(next) => setRouteChoice(next)}
-            >
-              <SelectTrigger id="log-death-where" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent alignItemWithTrigger={false}>
-                {routeItems.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              alignItemWithTrigger={false}
+            />
           </div>
 
           <div>
@@ -470,81 +323,5 @@ function LogDeathForm({
         </Button>
       </div>
     </form>
-  );
-}
-
-interface UndoDeathConfirmProps {
-  death: Death;
-  mon: Mon;
-  partyFull: boolean;
-  onBack: () => void;
-  onDone: () => void;
-}
-
-function UndoDeathConfirm({
-  death,
-  mon,
-  partyFull,
-  onBack,
-  onDone,
-}: UndoDeathConfirmProps): ReactNode {
-  const undoDeath = useUndoDeath();
-  const [placement, setPlacement] = useState<Placement>("box");
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>): void {
-    event.preventDefault();
-    undoDeath.mutateAsync({ deathId: death.id, placement }).then(onDone, () => undefined);
-  }
-
-  return (
-    <form className="flex min-h-0 flex-1 flex-col" onSubmit={handleSubmit}>
-      <div className="flex-1 space-y-4 overflow-y-auto p-4">
-        <Typography as="p" variant="body">
-          Bring {monTitle(mon)} back? This deletes the death record.
-        </Typography>
-        <PlacementField
-          id="undo-death-placement"
-          value={placement}
-          onChange={setPlacement}
-          partyFull={partyFull}
-        />
-        {undoDeath.isError && (
-          <Typography as="p" role="alert" variant="body" tone="alert">
-            Could not bring the mon back: {undoDeath.error.message}. Nothing was saved.
-          </Typography>
-        )}
-      </div>
-      <div className="flex shrink-0 justify-end gap-2 border-t-[1.5px] border-border p-4">
-        <Button type="button" variant="outline" onClick={onBack}>
-          Back
-        </Button>
-        <Button type="submit" disabled={undoDeath.isPending}>
-          {undoDeath.isPending ? "Bringing back…" : "Bring back"}
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-function MonOption({
-  mon,
-  routeName,
-}: {
-  mon: Mon;
-  routeName: (id: string | null) => string | null;
-}): ReactNode {
-  return (
-    <span className="flex items-center gap-3 text-left">
-      <SpeciesSprite speciesId={mon.speciesId} shiny={mon.shiny} gender={mon.gender} size={40} />
-      <span className="flex flex-col">
-        <span className="font-bold">{monLabel(mon)}</span>
-        <span className="text-xs text-muted-foreground">
-          {joinPresent([
-            [genderSymbol(mon.gender), `L${String(mon.level)}`].filter(Boolean).join(" "),
-            routeName(mon.caughtRouteId),
-          ])}
-        </span>
-      </span>
-    </span>
   );
 }

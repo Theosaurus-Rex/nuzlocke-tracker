@@ -294,6 +294,53 @@ describe("LogDeathDialog", () => {
     const [death] = await adapter.deaths.getAll();
     expect(death?.cause).toMatchObject({ type: "wild", move: null });
   });
+
+  it("saves a status death with the picked status", async () => {
+    const user = userEvent.setup();
+    const adapter = createMemoryAdapter();
+    const run = await seed(adapter, TWO_LIVING);
+    renderScreen(adapter, run.id);
+    const dialog = await openDialog(user);
+
+    await user.click(within(dialog).getByRole("button", { name: "status" }));
+    await user.click(within(dialog).getByRole("combobox", { name: /Lost to/ }));
+    await user.click(await screen.findByRole("option", { name: "Burn" }));
+    await user.click(within(dialog).getByRole("button", { name: "Send to graveyard" }));
+
+    await waitFor(async () => {
+      expect(await adapter.deaths.getAll()).toHaveLength(1);
+    });
+    const [death] = await adapter.deaths.getAll();
+    expect(death?.cause).toEqual({ type: "status", status: "burn" });
+  });
+
+  it("saves the death on the picked route", async () => {
+    const user = userEvent.setup();
+    const adapter = createMemoryAdapter();
+    const run = await seed(adapter, TWO_LIVING);
+    const route = await adapter.routes.put({
+      runId: run.id,
+      name: "Union Cave",
+      order: 2,
+      isCustom: false,
+      gameRouteId: null,
+    });
+    renderScreen(adapter, run.id);
+    const dialog = await openDialog(user);
+
+    await user.click(within(dialog).getByRole("button", { name: "wild" }));
+    await user.type(within(dialog).getByLabelText("Species"), "Pidgey");
+    await user.type(within(dialog).getByLabelText("Level"), "20");
+    await user.click(within(dialog).getByRole("combobox", { name: "Where" }));
+    await user.click(await screen.findByRole("option", { name: "Union Cave" }));
+    await user.click(within(dialog).getByRole("button", { name: "Send to graveyard" }));
+
+    await waitFor(async () => {
+      expect(await adapter.deaths.getAll()).toHaveLength(1);
+    });
+    const [death] = await adapter.deaths.getAll();
+    expect(death?.routeId).toBe(route.id);
+  });
 });
 
 describe("editing a death", () => {
