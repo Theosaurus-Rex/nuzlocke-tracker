@@ -5,6 +5,10 @@ Two canvases, both exported from the Claude Design project `52583f86-cc91-43e2-b
 the ones to read: the Linear attachments are served from signed URLs that expire minutes after
 they are issued.
 
+The live design now lives in Claude, since standalone Claude Design closed:
+https://claude.ai/artifact/EBSwGamGmyCjjwFxcnQSHv. Its "As built" turns are drawn from the running
+app and show what is shipped, not what to build. Build to the frames below.
+
 | Set | Source | Frames |
 |---|---|---|
 | **Hi-fi** | `hifi/nuzlocke-tracker-wireframes.html` | `hifi/frames/3a`–`3d`, `4a`, `5a`–`5i`, `6a`–`6i` |
