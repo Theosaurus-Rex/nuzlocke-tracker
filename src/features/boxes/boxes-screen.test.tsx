@@ -380,7 +380,10 @@ describe("BoxesScreen", () => {
       await setup([{ nickname: "Sprig" }, { nickname: "Zubb" }, { nickname: "Spark" }]);
       await openList(user);
 
-      await user.type(screen.getByRole("textbox", { name: "Search boxes" }), "sp");
+      await user.type(
+        screen.getByRole("textbox", { name: "Search name, species, item or ability" }),
+        "sp",
+      );
 
       expect(await tableNames()).toEqual(["“Sprig”", "“Spark”"]);
     });
@@ -390,7 +393,10 @@ describe("BoxesScreen", () => {
       await setup([{ nickname: "Sprig" }, { nickname: "Zubb" }]);
       await openList(user);
 
-      await user.type(screen.getByRole("textbox", { name: "Search boxes" }), "qq");
+      await user.type(
+        screen.getByRole("textbox", { name: "Search name, species, item or ability" }),
+        "qq",
+      );
 
       expect(await screen.findByText("No boxed mons match “qq”")).toBeInTheDocument();
       expect(screen.queryByRole("table")).not.toBeInTheDocument();
@@ -402,7 +408,10 @@ describe("BoxesScreen", () => {
       const user = userEvent.setup();
       await setup([{ nickname: "Sprig" }, { nickname: "Zubb" }]);
       await openList(user);
-      await user.type(screen.getByRole("textbox", { name: "Search boxes" }), "qq");
+      await user.type(
+        screen.getByRole("textbox", { name: "Search name, species, item or ability" }),
+        "qq",
+      );
 
       await user.click(await screen.findByRole("button", { name: "Clear search" }));
 
@@ -415,12 +424,16 @@ describe("BoxesScreen", () => {
       await screen.findByRole("button", { name: "Edit “Sprig”" });
 
       expect(screen.queryByRole("combobox", { name: "Sort boxes" })).not.toBeInTheDocument();
-      expect(screen.queryByRole("textbox", { name: "Search boxes" })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("textbox", { name: "Search name, species, item or ability" }),
+      ).not.toBeInTheDocument();
 
       await openList(user);
 
       expect(screen.getByRole("combobox", { name: "Sort boxes" })).toBeInTheDocument();
-      expect(screen.getByRole("textbox", { name: "Search boxes" })).toBeInTheDocument();
+      expect(
+        screen.getByRole("textbox", { name: "Search name, species, item or ability" }),
+      ).toBeInTheDocument();
     });
 
     it("has no search box for an empty box", async () => {
@@ -429,7 +442,9 @@ describe("BoxesScreen", () => {
       await openList(user);
 
       await screen.findByText("No one in your boxes yet");
-      expect(screen.queryByRole("textbox", { name: "Search boxes" })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("textbox", { name: "Search name, species, item or ability" }),
+      ).not.toBeInTheDocument();
     });
   });
 

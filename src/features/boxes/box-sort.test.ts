@@ -139,12 +139,13 @@ describe("searchMons", () => {
     mon("sprig", { speciesId: "chikorita", nickname: "Sprig" }),
     mon("mime", { speciesId: "mr-mime" }),
     mon("flab", { speciesId: "flabebe" }),
-    mon("bulb", { speciesId: "bulbasaur", nickname: "Bulby" }),
+    mon("bulb", { speciesId: "bulbasaur", nickname: "Bulby", heldItem: "quick-claw" }),
+    mon("surf", { speciesId: "vaporeon", ability: "water-absorb" }),
   ];
 
   it("returns everyone for a blank query", () => {
-    expect(ids(searchMons(input, ""))).toEqual(["sprig", "mime", "flab", "bulb"]);
-    expect(ids(searchMons(input, "   "))).toEqual(["sprig", "mime", "flab", "bulb"]);
+    expect(ids(searchMons(input, ""))).toEqual(["sprig", "mime", "flab", "bulb", "surf"]);
+    expect(ids(searchMons(input, "   "))).toEqual(["sprig", "mime", "flab", "bulb", "surf"]);
   });
 
   it("matches the start of a nickname, ignoring case", () => {
@@ -155,9 +156,30 @@ describe("searchMons", () => {
     expect(ids(searchMons(input, "chik"))).toEqual(["sprig"]);
   });
 
-  it("matches from the start of a name only, not the middle", () => {
+  it("matches from the start of any word, not the middle of one", () => {
+    expect(ids(searchMons(input, "mime"))).toEqual(["mime"]);
     expect(searchMons(input, "prig")).toEqual([]);
     expect(searchMons(input, "kori")).toEqual([]);
+  });
+
+  it("matches the held item from the start of any word", () => {
+    expect(ids(searchMons(input, "quick"))).toEqual(["bulb"]);
+    expect(ids(searchMons(input, "claw"))).toEqual(["bulb"]);
+    expect(ids(searchMons(input, "quick cl"))).toEqual(["bulb"]);
+  });
+
+  it("does not match the middle of an item word", () => {
+    expect(searchMons(input, "law")).toEqual([]);
+  });
+
+  it("matches the ability from the start of any word", () => {
+    expect(ids(searchMons(input, "absorb"))).toEqual(["surf"]);
+    expect(ids(searchMons(input, "water"))).toEqual(["surf"]);
+  });
+
+  it("does not match mons with no item or ability on item text", () => {
+    expect(ids(searchMons(input, "claw"))).not.toContain("flab");
+    expect(ids(searchMons(input, "absorb"))).not.toContain("bulb");
   });
 
   it("matches the way the pickers do", () => {

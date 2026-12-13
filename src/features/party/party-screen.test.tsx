@@ -263,14 +263,20 @@ describe("PartyScreen", () => {
       );
       const dialog = await screen.findByRole("dialog", { name: "Add to party" });
 
-      await user.type(within(dialog).getByLabelText("Search boxes"), "zip");
+      await user.type(
+        within(dialog).getByLabelText("Search name, species, item or ability"),
+        "zip",
+      );
       expect(within(dialog).getAllByRole("button", { name: /to the party/ })).toHaveLength(1);
       expect(
         within(dialog).getByRole("button", { name: "Add “Zippy” to the party" }),
       ).toBeVisible();
 
-      await user.clear(within(dialog).getByLabelText("Search boxes"));
-      await user.type(within(dialog).getByLabelText("Search boxes"), "qqq");
+      await user.clear(within(dialog).getByLabelText("Search name, species, item or ability"));
+      await user.type(
+        within(dialog).getByLabelText("Search name, species, item or ability"),
+        "qqq",
+      );
       expect(within(dialog).getByText("No boxed mons match “qqq”")).toBeInTheDocument();
     });
 
