@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Navigate, useParams } from "react-router";
 
+import { FiltersPanel } from "@/components/filters-panel";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SearchInput } from "@/components/search-input";
@@ -16,10 +17,14 @@ import {
 } from "@/components/ui/select";
 import { boxLayout } from "@/domain/box-slots";
 import type { Mon } from "@/domain/types";
+import { useSpeciesMany } from "@/game/pokeapi/queries";
+import { typesIn } from "@/game/pokeapi/resolve";
 import type { MonFields } from "@/game/types";
-import { useMons, useRoutes, useRunFields } from "@/storage/queries";
+import { useMons, useRoutes, useRunFields, useRunGame } from "@/storage/queries";
 
 import { useEditMonDialog } from "../encounters/use-edit-mon-dialog";
+import { BoxFilterFields } from "./box-filter-fields";
+import { activeBoxFilterCount, filterMons, NO_BOX_FILTERS, type BoxFilters } from "./box-filter";
 import { BoxGrid } from "./box-grid";
 import {
   boxSortFields,
@@ -129,8 +134,11 @@ export function BoxesScreen(): ReactNode {
   const [view, setView] = useBoxView();
   const [sorting, setSorting] = useState<BoxSorting | null>(null);
   const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState<BoxFilters>(NO_BOX_FILTERS);
+  const generation = useRunGame(runId ?? "")?.generation;
   const boxed = boxedMons(monsQuery.data ?? []);
   const party = (monsQuery.data ?? []).filter((mon) => mon.status === "party");
+  const speciesById = useSpeciesMany(boxed.map((mon) => mon.speciesId));
   const routeNames = useMemo(
     () => new Map((routesQuery.data ?? []).map((route) => [route.id, route.name])),
     [routesQuery.data],
@@ -145,7 +153,12 @@ export function BoxesScreen(): ReactNode {
     return <Navigate to="/" replace />;
   }
 
-  const visible = searchMons(boxed, search);
+  const typesOf = (mon: Mon) => {
+    const species = speciesById.get(mon.speciesId);
+    return species && generation !== undefined ? typesIn(species, generation) : undefined;
+  };
+  const visible = filterMons(searchMons(boxed, search), filters, typesOf);
+  const filteredCount = activeBoxFilterCount(filters);
 
   return (
     <div>
@@ -163,12 +176,16 @@ export function BoxesScreen(): ReactNode {
         {!monsQuery.isPending && (
           <Typography variant="body" tone="muted">
             {boxed.length} stored
+            {visible.length < boxed.length && ` · ${visible.length} of ${boxed.length} shown`}
           </Typography>
         )}
       </ScreenHeader>
       {boxed.length > 0 && view === "list" && (
         <div className="border-b-[1.5px] border-border bg-background p-4">
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <FiltersPanel activeCount={filteredCount} onClear={() => setFilters(NO_BOX_FILTERS)}>
+              <BoxFilterFields filters={filters} fields={fields} onChange={setFilters} />
+            </FiltersPanel>
             <SearchInput
               id="box-search"
               label="Search name, species, item or ability"
@@ -186,7 +203,9 @@ export function BoxesScreen(): ReactNode {
       )}
       {boxed.length > 0 && view === "list" && visible.length === 0 && (
         <Typography variant="body" tone="muted" className="p-4">
-          No boxed mons match “{search.trim()}”
+          {search.trim() !== ""
+            ? `No boxed mons match “${search.trim()}”`
+            : "No boxed mons match the filters"}
         </Typography>
       )}
       {(boxed.length > 0 || party.length > 0) && view === "grid" && (
