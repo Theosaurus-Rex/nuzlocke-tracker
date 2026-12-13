@@ -22,7 +22,7 @@ export function TypeFilterField({
   };
 
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(calc(1.5rem+84px),1fr))] gap-2">
       {FILTER_TYPES.map((type) => (
         <div key={type} className="flex items-center gap-2">
           <SquareCheckbox

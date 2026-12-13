@@ -28,3 +28,23 @@ test("the filters panel fits inside a phone screen", async ({ page }, testInfo) 
   const itemsWidth = itemBoxes.reduce((sum, item) => sum + item!.width, 0);
   expect(groupBox!.width).toBeLessThanOrEqual(itemsWidth + 4);
 });
+
+test("each type option fits inside its column", async ({ page }, testInfo) => {
+  if (testInfo.project.name === "mobile") await page.setViewportSize({ width: 360, height: 800 });
+  await createRun(page, "Type grid run");
+  await catchOnRoute(page, "Route 29", "Clefairy", "Box");
+
+  await navFor(page, testInfo.project.name).getByRole("link", { name: "Boxes" }).click();
+  await page.getByRole("button", { name: "List" }).click();
+  await page.getByRole("button", { name: "Filters" }).click();
+
+  const overflows = await page.getByRole("dialog").evaluate((panel) =>
+    [...panel.querySelectorAll('input[id^="type-filter-"]')].flatMap((checkbox) => {
+      const cell = checkbox.parentElement!.parentElement!;
+      const label = cell.querySelector("label")!;
+      const spill = label.getBoundingClientRect().right - cell.getBoundingClientRect().right;
+      return spill > 0 ? [`${checkbox.id} spills ${spill.toFixed(1)}px`] : [];
+    }),
+  );
+  expect(overflows).toEqual([]);
+});
