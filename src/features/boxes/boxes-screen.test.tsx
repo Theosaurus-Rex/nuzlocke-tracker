@@ -400,7 +400,7 @@ describe("BoxesScreen", () => {
 
       expect(await screen.findByText("No boxed mons match “qq”")).toBeInTheDocument();
       expect(screen.queryByRole("table")).not.toBeInTheDocument();
-      expect(screen.getByText("2 stored")).toBeInTheDocument();
+      expect(screen.getByText("2 stored · 0 of 2 shown")).toBeInTheDocument();
       expect(screen.queryByText("No one in your boxes yet")).not.toBeInTheDocument();
     });
 
@@ -445,6 +445,141 @@ describe("BoxesScreen", () => {
       expect(
         screen.queryByRole("textbox", { name: "Search name, species, item or ability" }),
       ).not.toBeInTheDocument();
+    });
+  });
+
+  describe("filtering", () => {
+    async function setup(drafts: Partial<Mon>[]) {
+      const adapter = createMemoryAdapter();
+      const run = await seedRun(adapter);
+      for (const [boxOrder, draft] of drafts.entries()) {
+        await adapter.mons.put(
+          makeMonDraft(run.id, { ...BOXED, ...CHIKORITA, boxOrder, ...draft }),
+        );
+      }
+      renderScreen(adapter, run.id);
+    }
+
+    const SEARCH = "Search name, species, item or ability";
+    const GEODUDE = { speciesId: "geodude", speciesIdCaught: "geodude" };
+
+    async function openFilters(user: ReturnType<typeof userEvent.setup>) {
+      await user.click(await screen.findByRole("button", { name: /^Filters/ }));
+      return screen.findByRole("dialog");
+    }
+
+    it("shows no count until a filter is on, then the count and how many are shown", async () => {
+      const user = userEvent.setup();
+      await setup([
+        { nickname: "Held", heldItem: "oran-berry" },
+        { nickname: "Bare" },
+        { nickname: "Bare2" },
+      ]);
+      await openList(user);
+      expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
+      expect(screen.getByText("3 stored")).toBeInTheDocument();
+
+      const panel = await openFilters(user);
+      await user.click(within(panel).getByRole("button", { name: "Holding" }));
+
+      expect(screen.getByRole("button", { name: "Filters · 1" })).toBeInTheDocument();
+      expect(screen.getByText("3 stored · 1 of 3 shown")).toBeInTheDocument();
+      expect(await tableNames()).toEqual(["“Held”"]);
+    });
+
+    it("filters by level range", async () => {
+      const user = userEvent.setup();
+      await setup([
+        { nickname: "Low", level: 5 },
+        { nickname: "Mid", level: 15 },
+        { nickname: "High", level: 30 },
+      ]);
+      await openList(user);
+      const panel = await openFilters(user);
+
+      await user.type(within(panel).getByLabelText("Min level"), "10");
+      await user.type(within(panel).getByLabelText("Max level"), "15");
+
+      expect(await tableNames()).toEqual(["“Mid”"]);
+      expect(screen.getByRole("button", { name: "Filters · 1" })).toBeInTheDocument();
+    });
+
+    it("filters by type, matching either of a mon's types", async () => {
+      const user = userEvent.setup();
+      await setup([{ nickname: "Sprig" }, { nickname: "Rocky", ...GEODUDE }]);
+      await openList(user);
+      const panel = await openFilters(user);
+
+      await user.click(within(panel).getByRole("checkbox", { name: "ground" }));
+
+      expect(await tableNames()).toEqual(["“Rocky”"]);
+    });
+
+    it("clears every filter with Clear", async () => {
+      const user = userEvent.setup();
+      await setup([{ nickname: "Held", heldItem: "oran-berry", level: 9 }, { nickname: "Bare" }]);
+      await openList(user);
+      const panel = await openFilters(user);
+      await user.click(within(panel).getByRole("button", { name: "None" }));
+      await user.type(within(panel).getByLabelText("Max level"), "3");
+      expect(screen.getByRole("button", { name: "Filters · 2" })).toBeInTheDocument();
+
+      await user.click(within(panel).getByRole("button", { name: "Clear" }));
+
+      expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
+      expect(screen.getByText("2 stored")).toBeInTheDocument();
+      expect(within(panel).getByLabelText("Max level")).toHaveValue("");
+      expect(within(panel).getByRole("button", { name: "Any" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      expect(within(panel).getByRole("button", { name: "Clear" })).toBeDisabled();
+    });
+
+    it("says nothing matches the filters when they hide everyone", async () => {
+      const user = userEvent.setup();
+      await setup([{ nickname: "Bare" }]);
+      await openList(user);
+      const panel = await openFilters(user);
+
+      await user.click(within(panel).getByRole("button", { name: "Holding" }));
+
+      expect(await screen.findByText("No boxed mons match the filters")).toBeInTheDocument();
+      expect(screen.getByText("1 stored · 0 of 1 shown")).toBeInTheDocument();
+    });
+
+    it("keeps the search message when a search is also typed", async () => {
+      const user = userEvent.setup();
+      await setup([{ nickname: "Bare" }]);
+      await openList(user);
+      const panel = await openFilters(user);
+      await user.click(within(panel).getByRole("button", { name: "Holding" }));
+      await user.type(screen.getByRole("textbox", { name: SEARCH }), "zz");
+
+      expect(await screen.findByText("No boxed mons match “zz”")).toBeInTheDocument();
+      expect(screen.queryByText("No boxed mons match the filters")).not.toBeInTheDocument();
+    });
+
+    it("combines with search", async () => {
+      const user = userEvent.setup();
+      await setup([
+        { nickname: "Sprig", heldItem: "oran-berry" },
+        { nickname: "Spark", heldItem: "oran-berry" },
+        { nickname: "Sprout" },
+      ]);
+      await openList(user);
+      const panel = await openFilters(user);
+      await user.click(within(panel).getByRole("button", { name: "Holding" }));
+      await user.type(screen.getByRole("textbox", { name: SEARCH }), "spri");
+
+      expect(await tableNames()).toEqual(["“Sprig”"]);
+    });
+
+    it("has no filters button in grid view", async () => {
+      await setup([{ nickname: "Sprig" }]);
+      await screen.findByRole("button", { name: "Edit “Sprig”" });
+
+      expect(screen.queryByRole("button", { name: /^Filters/ })).not.toBeInTheDocument();
     });
   });
 
