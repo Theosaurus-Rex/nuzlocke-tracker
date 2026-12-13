@@ -12,7 +12,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { createMemoryAdapter } from "@/storage/memory-adapter";
 import type { StorageAdapter } from "@/storage/adapter";
 import { makeEncounterDraft, makeMonDraft, makeRouteDraft, makeRunDraft } from "@/test/factories";
-import { stubPokeApi } from "@/test/pokeapi-fetch";
+import { defaultPokeApiRoutes, stubPokeApi } from "@/test/pokeapi-fetch";
 import { renderWithProviders } from "@/test/render";
 
 import { RoutesScreen } from "./routes-screen";
@@ -520,5 +520,91 @@ describe("RoutesScreen", () => {
 
     const resetItem = routeItem("New Bark Town");
     expect(within(resetItem).getByRole("button", { name: "Log encounter" })).toBeInTheDocument();
+  });
+
+  describe("type filter", () => {
+    async function setupTyped() {
+      stubPokeApi(defaultPokeApiRoutes);
+      const adapter = createMemoryAdapter();
+      const run = await adapter.runs.put(makeRunDraft());
+      const specs: [string, string, "caught" | "missed"][] = [
+        ["Route 29", "geodude", "caught"],
+        ["Route 30", "chikorita", "caught"],
+        ["Route 31", "geodude", "missed"],
+      ];
+      for (const [order, [name, speciesId, status]] of specs.entries()) {
+        const route = await adapter.routes.put(
+          makeRouteDraft(run.id, { name, order: order * 100 }),
+        );
+        const encounter = await adapter.encounters.put(
+          makeEncounterDraft(run.id, route.id, { status }),
+        );
+        if (status === "caught") {
+          const mon = await adapter.mons.put(
+            makeMonDraft(run.id, {
+              encounterId: encounter.id,
+              speciesId,
+              speciesIdCaught: speciesId,
+            }),
+          );
+          await adapter.encounters.put({ ...encounter, monId: mon.id });
+        }
+      }
+      renderScreen(adapter, run.id);
+      await findRouteInList("Route 29");
+    }
+
+    async function openFilters() {
+      await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+      return screen.findByRole("dialog");
+    }
+
+    function listNames(): string[] {
+      return within(screen.getByRole("list", { hidden: true }))
+        .getAllByRole("listitem", { hidden: true })
+        .map((item) => /Route \d+/.exec(item.textContent)?.[0] ?? "");
+    }
+
+    it("shows only routes whose caught mon has the ticked type, and counts the filter", async () => {
+      await setupTyped();
+      expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
+
+      const panel = await openFilters();
+      await userEvent.click(within(panel).getByRole("checkbox", { name: "ground" }));
+
+      await waitFor(() => {
+        expect(listNames()).toEqual(["Route 29"]);
+      });
+      expect(screen.getByRole("button", { name: "Filters · 1" })).toBeInTheDocument();
+    });
+
+    it("restores every route with Clear", async () => {
+      await setupTyped();
+      const panel = await openFilters();
+      await userEvent.click(within(panel).getByRole("checkbox", { name: "grass" }));
+      await waitFor(() => {
+        expect(listNames()).toEqual(["Route 30"]);
+      });
+
+      await userEvent.click(within(panel).getByRole("button", { name: "Clear" }));
+
+      expect(listNames()).toEqual(["Route 29", "Route 30", "Route 31"]);
+      expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
+    });
+
+    it("combines with a status chip", async () => {
+      await setupTyped();
+      const panel = await openFilters();
+      await userEvent.click(within(panel).getByRole("checkbox", { name: "ground" }));
+      await waitFor(() => {
+        expect(listNames()).toEqual(["Route 29"]);
+      });
+      await userEvent.keyboard("{Escape}");
+
+      const counters = screen.getByRole("group", { name: "Route counters" });
+      await userEvent.click(within(counters).getByRole("button", { name: /missed/i }));
+
+      expect(await screen.findByText("No routes match the selected filters.")).toBeInTheDocument();
+    });
   });
 });
