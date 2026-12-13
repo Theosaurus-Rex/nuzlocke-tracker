@@ -17,4 +17,14 @@ test("the filters panel fits inside a phone screen", async ({ page }, testInfo) 
   expect(box).not.toBeNull();
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(viewport!.width);
+
+  const heldItem = panel.locator('[data-slot="toggle-group"][aria-label="Held item"]');
+  const groupBox = await heldItem.boundingBox();
+  const itemBoxes = await Promise.all(
+    (await heldItem.locator('[data-slot="toggle-group-item"]').all()).map((item) =>
+      item.boundingBox(),
+    ),
+  );
+  const itemsWidth = itemBoxes.reduce((sum, item) => sum + item!.width, 0);
+  expect(groupBox!.width).toBeLessThanOrEqual(itemsWidth + 4);
 });

@@ -40,6 +40,7 @@ export function BoxFilterFields({
           <ToggleGroup
             variant="segmented"
             aria-label="Held item"
+            className="self-start"
             value={filters.heldItem}
             onValueChange={(heldItem) => onChange({ ...filters, heldItem })}
           >
