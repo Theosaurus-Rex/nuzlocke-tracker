@@ -606,5 +606,47 @@ describe("RoutesScreen", () => {
 
       expect(await screen.findByText("No routes match the selected filters.")).toBeInTheDocument();
     });
+
+    it("ticking a status in the panel presses its counter chip and filters the list", async () => {
+      await setupTyped();
+      const panel = await openFilters();
+      await userEvent.click(within(panel).getByRole("checkbox", { name: "missed" }));
+
+      await waitFor(() => {
+        expect(listNames()).toEqual(["Route 31"]);
+      });
+      const counters = screen.getByRole("group", { name: "Route counters", hidden: true });
+      expect(
+        within(counters).getByRole("button", { name: /missed/i, hidden: true }),
+      ).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("ticks the panel checkbox when a counter chip is pressed", async () => {
+      await setupTyped();
+      const counters = screen.getByRole("group", { name: "Route counters" });
+      await userEvent.click(within(counters).getByRole("button", { name: /caught/i }));
+
+      const panel = await openFilters();
+      expect(within(panel).getByRole("checkbox", { name: "caught" })).toBeChecked();
+      expect(within(panel).getByRole("checkbox", { name: "missed" })).not.toBeChecked();
+    });
+
+    it("counts a status and a type as two filters, and Clear resets both", async () => {
+      await setupTyped();
+      const panel = await openFilters();
+      await userEvent.click(within(panel).getByRole("checkbox", { name: "caught" }));
+      await userEvent.click(within(panel).getByRole("checkbox", { name: "ground" }));
+      expect(screen.getByRole("button", { name: "Filters · 2" })).toBeInTheDocument();
+
+      await userEvent.click(within(panel).getByRole("button", { name: "Clear" }));
+
+      expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
+      expect(listNames()).toEqual(["Route 29", "Route 30", "Route 31"]);
+      expect(within(panel).getByRole("checkbox", { name: "caught" })).not.toBeChecked();
+      const counters = screen.getByRole("group", { name: "Route counters", hidden: true });
+      expect(
+        within(counters).getByRole("button", { name: /caught/i, hidden: true }),
+      ).toHaveAttribute("aria-pressed", "false");
+    });
   });
 });
