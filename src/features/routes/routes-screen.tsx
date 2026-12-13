@@ -2,16 +2,20 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { GiftIcon } from "lucide-react";
 import { Navigate, useParams } from "react-router";
 
+import { FilterField, FiltersPanel } from "@/components/filters-panel";
 import { SearchInput } from "@/components/search-input";
 import { ScreenHeader } from "@/components/screen-header";
-import { type StatusChipStatus } from "@/components/status-chip";
 import { Typography } from "@/components/typography";
+import { TypeFilterField } from "@/components/type-filter-field";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { DEFAULT_RULES } from "@/domain/rules";
 import { blockedRouteIds, routeIdsOutOfTotals } from "@/game/route-only";
 import { buildRouteRows, type RouteRow } from "@/domain/route-rows";
 import type { Mon, Route } from "@/domain/types";
+import { useSpeciesMany } from "@/game/pokeapi/queries";
+import { typesIn } from "@/game/pokeapi/resolve";
+import type { Type } from "@/game/types";
 import { useAddCustomRoute, useDeleteCustomRoute } from "@/storage/mutations";
 import {
   useEncounters,
@@ -29,6 +33,7 @@ import {
   LogEncounterDialog,
   ResetEncounterDialog,
 } from "./lazy-dialogs";
+import { COUNTER_CHIPS } from "./counter-chips";
 import { RouteCardList } from "./route-card-list";
 import {
   filterRouteRows,
@@ -36,18 +41,8 @@ import {
   summariseRouteRows,
   type RouteFilterBucket,
 } from "./route-presentation";
+import { RouteStatusFilterField } from "./route-status-filter-field";
 import { RouteTable } from "./route-table";
-
-const COUNTER_CHIPS: readonly {
-  bucket: RouteFilterBucket;
-  status: StatusChipStatus;
-  label: string;
-}[] = [
-  { bucket: "caught", status: "caught", label: "caught" },
-  { bucket: "missed", status: "missed", label: "missed" },
-  { bucket: "fainted", status: "fainted", label: "fainted" },
-  { bucket: "pending", status: "pending", label: "pending" },
-];
 
 function RouteCounters({
   counters,
@@ -119,6 +114,8 @@ export function RoutesScreen(): ReactNode {
   const [addOpen, setAddOpen] = useState(false);
   const [activeFilters, setActiveFilters] = useState<Set<RouteFilterBucket>>(new Set());
   const [search, setSearch] = useState("");
+  const [types, setTypes] = useState<ReadonlySet<Type>>(new Set());
+  const speciesById = useSpeciesMany((monsQuery.data ?? []).map((mon) => mon.speciesId));
 
   if (!runId) {
     return <Navigate to="/" replace />;
@@ -178,7 +175,14 @@ export function RoutesScreen(): ReactNode {
   const rows = buildRouteRows({ routes, encounters, mons }).map((row) =>
     blocked.has(row.route.id) ? { ...row, blocked: true } : row,
   );
-  const visibleRows = searchRouteRows(filterRouteRows(rows, activeFilters), search);
+  const typesOf = (mon: Mon) => {
+    const species = speciesById.get(mon.speciesId);
+    return species && generation !== undefined ? typesIn(species, generation) : undefined;
+  };
+  const visibleRows = searchRouteRows(
+    filterRouteRows(rows, { buckets: activeFilters, types }, typesOf),
+    search,
+  );
   const counters = summariseRouteRows(rows.filter((row) => !outOfTotals.has(row.route.id)));
   const trimmedSearch = search.trim();
   const giftClause = rules.giftClause === true;
@@ -241,7 +245,21 @@ export function RoutesScreen(): ReactNode {
 
       {!loading && routes.length > 0 && (
         <div className="border-b-[1.5px] border-border bg-background p-4">
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <FiltersPanel
+              activeCount={(activeFilters.size > 0 ? 1 : 0) + (types.size > 0 ? 1 : 0)}
+              onClear={() => {
+                setActiveFilters(new Set());
+                setTypes(new Set());
+              }}
+            >
+              <FilterField label="Status">
+                <RouteStatusFilterField selected={activeFilters} onToggle={toggleFilter} />
+              </FilterField>
+              <FilterField label="Type">
+                <TypeFilterField selected={types} onChange={setTypes} />
+              </FilterField>
+            </FiltersPanel>
             <SearchInput
               id="route-search"
               label="Search routes"

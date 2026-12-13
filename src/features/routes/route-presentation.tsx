@@ -6,6 +6,7 @@ import { Typography } from "@/components/typography";
 import type { RouteRow, RouteRowStatus } from "@/domain/route-rows";
 import type { Mon } from "@/domain/types";
 import { speciesDisplayName } from "@/game/pokeapi/resolve";
+import type { Type } from "@/game/types";
 import { genderSymbol } from "@/lib/gender";
 
 export const STATUS_LABEL: Record<RouteRowStatus, string> = {
@@ -188,19 +189,22 @@ export const ROUTE_FILTER_BUCKETS: readonly RouteFilterBucket[] = [
 ];
 
 /**
- * Empty `active` means no filter is applied and every row shows, `skipped` included. A skipped
- * route has no checkbox of its own, so it always shows once a filter is applied too, rather than
- * becoming unreachable through a bucket nobody can select.
+ * Empty `buckets` shows every row, `skipped` included. Skipped rows have no chip, so they stay
+ * visible once a bucket is on. Selected `types` keep only rows whose mon has one of them.
  */
 export function filterRouteRows(
   rows: readonly RouteRow[],
-  active: ReadonlySet<RouteFilterBucket>,
+  { buckets, types }: { buckets: ReadonlySet<RouteFilterBucket>; types: ReadonlySet<Type> },
+  typesOf: (mon: Mon) => readonly Type[] | undefined,
 ): RouteRow[] {
-  if (active.size === 0) return [...rows];
-
   return rows.filter((row) => {
-    const bucket = routeBucket(row);
-    return bucket === "skipped" || active.has(bucket);
+    if (buckets.size > 0) {
+      const bucket = routeBucket(row);
+      if (bucket !== "skipped" && !buckets.has(bucket)) return false;
+    }
+    if (types.size === 0) return true;
+    const monTypes = row.mon ? typesOf(row.mon) : undefined;
+    return monTypes?.some((type) => types.has(type)) === true;
   });
 }
 

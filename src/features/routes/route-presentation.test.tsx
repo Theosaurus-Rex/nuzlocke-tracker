@@ -9,10 +9,14 @@ import { buildRouteRows, type RouteRow } from "@/domain/route-rows";
 import { summariseRun } from "@/domain/derive";
 import { makeEncounter, makeMon, makeRoute } from "@/test/factories";
 
+import type { Mon } from "@/domain/types";
+import type { Type } from "@/game/types";
+
 import {
   chipForRouteRow,
   filterRouteRows,
   routeBucket,
+  type RouteFilterBucket,
   rowSpeciesId,
   searchRouteRows,
   summariseRouteRows,
@@ -121,21 +125,111 @@ describe("filterRouteRows", () => {
     makeRow({ route: makeRoute({ id: "r4" }), status: "not-encountered" }),
     makeRow({ route: makeRoute({ id: "r5" }), status: "skipped" }),
   ];
+  const noTypes = new Set<Type>();
+  const noBuckets = new Set<RouteFilterBucket>();
+  const unknownTypes = () => undefined;
+  const ids = (list: readonly RouteRow[]) => list.map((row) => row.route.id);
 
   it("returns every row, unfiltered, when no bucket is active", () => {
-    expect(filterRouteRows(rows, new Set())).toHaveLength(5);
+    expect(
+      filterRouteRows(rows, { buckets: noBuckets, types: noTypes }, unknownTypes),
+    ).toHaveLength(5);
   });
 
   it("keeps only rows in an active bucket, plus skipped rows regardless", () => {
-    const filtered = filterRouteRows(rows, new Set(["caught"]));
+    const filtered = filterRouteRows(
+      rows,
+      { buckets: new Set(["caught"]), types: noTypes },
+      unknownTypes,
+    );
 
-    expect(filtered.map((row) => row.route.id)).toEqual(["r1", "r5"]);
+    expect(ids(filtered)).toEqual(["r1", "r5"]);
   });
 
   it("keeps skipped rows reachable even when every other bucket is filtered out", () => {
-    const filtered = filterRouteRows(rows, new Set(["missed"]));
+    const filtered = filterRouteRows(
+      rows,
+      { buckets: new Set(["missed"]), types: noTypes },
+      unknownTypes,
+    );
 
-    expect(filtered.map((row) => row.route.id)).toEqual(["r2", "r5"]);
+    expect(ids(filtered)).toEqual(["r2", "r5"]);
+  });
+
+  describe("by type", () => {
+    const byId: Record<string, Type[]> = {
+      oddish: ["grass", "poison"],
+      geodude: ["rock", "ground"],
+      pidgey: ["normal", "flying"],
+    };
+    const typesOf = (mon: Mon) => byId[mon.speciesId];
+    const monRow = (id: string, speciesId: string, status: RouteRow["status"] = "caught") =>
+      makeRow({
+        route: makeRoute({ id }),
+        status,
+        mon: makeMon({ id: `m-${id}`, speciesId }),
+      });
+    const typed = [
+      monRow("a", "oddish"),
+      monRow("b", "geodude"),
+      monRow("c", "pidgey", "dead"),
+      makeRow({ route: makeRoute({ id: "d" }), status: "missed" }),
+      makeRow({ route: makeRoute({ id: "e" }), status: "skipped" }),
+    ];
+
+    it("matches a mon's first type", () => {
+      const result = filterRouteRows(
+        typed,
+        { buckets: noBuckets, types: new Set(["rock"]) },
+        typesOf,
+      );
+      expect(ids(result)).toEqual(["b"]);
+    });
+
+    it("matches a mon's second type", () => {
+      const result = filterRouteRows(
+        typed,
+        { buckets: noBuckets, types: new Set(["poison"]) },
+        typesOf,
+      );
+      expect(ids(result)).toEqual(["a"]);
+    });
+
+    it("matches any of several selected types", () => {
+      const result = filterRouteRows(
+        typed,
+        { buckets: noBuckets, types: new Set(["flying", "ground"]) },
+        typesOf,
+      );
+      expect(ids(result)).toEqual(["b", "c"]);
+    });
+
+    it("hides rows with no mon, skipped ones included", () => {
+      const result = filterRouteRows(
+        typed,
+        { buckets: noBuckets, types: new Set(["grass", "rock", "normal"]) },
+        typesOf,
+      );
+      expect(ids(result)).toEqual(["a", "b", "c"]);
+    });
+
+    it("hides a mon whose species has not loaded", () => {
+      const result = filterRouteRows(
+        typed,
+        { buckets: noBuckets, types: new Set(["grass"]) },
+        unknownTypes,
+      );
+      expect(result).toEqual([]);
+    });
+
+    it("applies the bucket and the type together", () => {
+      const result = filterRouteRows(
+        typed,
+        { buckets: new Set(["fainted"]), types: new Set(["grass", "flying"]) },
+        typesOf,
+      );
+      expect(ids(result)).toEqual(["c"]);
+    });
   });
 });
 
