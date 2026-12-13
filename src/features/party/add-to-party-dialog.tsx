@@ -55,7 +55,7 @@ export function AddToPartyDialog({ open, onOpenChange, boxed }: AddToPartyDialog
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
           <SearchInput
             id="add-to-party-search"
-            label="Search boxes"
+            label="Search name, species, item or ability"
             value={query}
             onChange={setQuery}
           />

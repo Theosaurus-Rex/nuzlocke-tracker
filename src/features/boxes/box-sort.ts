@@ -78,12 +78,19 @@ export function sortBoxedMons(mons: readonly Mon[], sorting: BoxSorting | null):
     .map(({ mon }) => mon);
 }
 
+function startsAnyWord(haystack: string, q: string): boolean {
+  const h = toNameForm(haystack);
+  return h.startsWith(q) || h.includes(`-${q}`);
+}
+
 export function searchMons(mons: readonly Mon[], query: string): Mon[] {
   const q = toNameForm(query);
   if (q === "") return [...mons];
   return mons.filter(
     (mon) =>
-      (mon.nickname !== null && toNameForm(mon.nickname).startsWith(q)) ||
-      toNameForm(speciesDisplayName(mon.speciesId)).startsWith(q),
+      (mon.nickname !== null && startsAnyWord(mon.nickname, q)) ||
+      startsAnyWord(speciesDisplayName(mon.speciesId), q) ||
+      (mon.heldItem !== null && startsAnyWord(itemDisplayName(mon.heldItem), q)) ||
+      (mon.ability !== null && startsAnyWord(abilityDisplayName(mon.ability), q)),
   );
 }

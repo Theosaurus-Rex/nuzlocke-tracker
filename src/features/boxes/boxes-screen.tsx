@@ -171,10 +171,10 @@ export function BoxesScreen(): ReactNode {
           <div className="flex justify-end">
             <SearchInput
               id="box-search"
-              label="Search boxes"
+              label="Search name, species, item or ability"
               value={search}
               onChange={setSearch}
-              className="w-full sm:w-64"
+              className="w-full sm:w-80"
             />
           </div>
         </div>
