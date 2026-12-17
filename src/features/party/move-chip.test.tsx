@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { defaultPokeApiRoutes, stubPokeApi, STUB_NETWORK_ERROR } from "@/test/pokeapi-fetch";
@@ -51,5 +51,33 @@ describe("MoveChip", () => {
     await waitFor(() => expect(circle(container)).toHaveClass("bg-background"));
     expect(circle(container).className).not.toMatch(/bg-type-/);
     expect(screen.getByText("Vine Whip")).toBeInTheDocument();
+  });
+
+  it("draws the type's icon inside the circle, hidden from assistive tech", async () => {
+    stubPokeApi(defaultPokeApiRoutes);
+    const { container } = renderChip("charm", 6);
+    const base = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types";
+    await waitFor(() =>
+      expect(circle(container).querySelector("img")).toHaveAttribute(
+        "src",
+        `${base}/generation-viii/sword-shield/small/18.png`,
+      ),
+    );
+    expect(circle(container).querySelector("img")).toHaveAttribute("alt", "");
+  });
+
+  it("draws no icon before the type is known", () => {
+    stubPokeApi(defaultPokeApiRoutes);
+    const { container } = renderChip("vine-whip", 4);
+    expect(container.querySelector("img")).toBeNull();
+  });
+
+  it("falls back to the plain coloured circle when the icon fails to load", async () => {
+    stubPokeApi(defaultPokeApiRoutes);
+    const { container } = renderChip("charm", 6);
+    await waitFor(() => expect(container.querySelector("img")).not.toBeNull());
+    fireEvent.error(container.querySelector("img")!);
+    expect(container.querySelector("img")).toBeNull();
+    expect(circle(container)).toHaveClass("bg-type-fairy");
   });
 });

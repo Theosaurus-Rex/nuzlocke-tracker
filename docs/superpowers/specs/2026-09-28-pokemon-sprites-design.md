@@ -111,11 +111,16 @@ Each guarantee is checked by breaking the code and watching its test fail. jsdom
 images or lay anything out. The tests check which address goes where. How the icons sit in their
 box is a manual check, stated in the PR.
 
+## Type icons
+
+The party card's move dots show PokéAPI's `sprites/types/generation-viii/sword-shield/small/{1-18}.png`,
+the round icon-only set. The other generation folders are name plates such as "FIRE", which do not
+fit a dot.
+
 ## Out of scope
 
 - Boxes, graveyard and the run-list strip. They reuse `SpeciesSprite` when those screens are
   built.
-- Type icons inside the party card's move dots.
 - Animation.
 - Committing images, a service worker, or any offline caching.
 - Letting the viewer choose a sprite set.
