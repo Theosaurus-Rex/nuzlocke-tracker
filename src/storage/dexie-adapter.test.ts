@@ -4,7 +4,14 @@ import Dexie from "dexie";
 import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { makeMonDraft } from "@/test/factories";
+import {
+  makeDeathDraft,
+  makeEncounterDraft,
+  makeFightDraft,
+  makeMonDraft,
+  makeRouteDraft,
+  makeRunDraft,
+} from "@/test/factories";
 
 import { runAdapterContractTests } from "./adapter.contract";
 import { createDexieAdapter } from "./dexie-adapter";
@@ -64,5 +71,45 @@ describe("DexieAdapter upgrade to version 2", () => {
     await adapter.init();
 
     expect((await adapter.mons.get("mon-1"))?.moves).toEqual(["tackle", null, "ember", null]);
+  });
+});
+
+describe("DexieAdapter upgrade to version 5", () => {
+  it("gives every row of every table no owner and no delete marker", async () => {
+    const legacy = new Dexie("upgrade-test-5");
+    legacy.version(4).stores({
+      runs: "id, status",
+      routes: "id, runId",
+      encounters: "id, runId, routeId, monId",
+      mons: "id, runId, status, encounterId",
+      deaths: "id, runId, monId, cause.fightId",
+      fights: "id, runId, status",
+    });
+    const stamps = { createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-02T00:00:00.000Z" };
+    await legacy.table("runs").add({ ...makeRunDraft(), id: "run-1", ...stamps });
+    await legacy.table("routes").add({ ...makeRouteDraft("run-1"), id: "route-1", ...stamps });
+    await legacy.table("mons").add({ ...makeMonDraft("run-1"), id: "mon-1", ...stamps });
+    await legacy.table("deaths").add({ ...makeDeathDraft("run-1", "mon-1"), id: "d-1", ...stamps });
+    await legacy.table("fights").add({ ...makeFightDraft("run-1"), id: "f-1", ...stamps });
+    await legacy
+      .table("encounters")
+      .add({ ...makeEncounterDraft("run-1", "route-1"), id: "e-1", ...stamps });
+    legacy.close();
+
+    const adapter = createDexieAdapter("upgrade-test-5");
+    await adapter.init();
+
+    const rows = [
+      await adapter.runs.get("run-1"),
+      await adapter.routes.get("route-1"),
+      await adapter.encounters.get("e-1"),
+      await adapter.mons.get("mon-1"),
+      await adapter.deaths.get("d-1"),
+      await adapter.fights.get("f-1"),
+    ];
+    for (const row of rows) {
+      expect(row).toMatchObject({ ownerId: null, deletedAt: null });
+      expect(row?.updatedAt).toBe("2026-01-02T00:00:00.000Z");
+    }
   });
 });

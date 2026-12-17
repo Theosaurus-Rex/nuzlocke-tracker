@@ -14,6 +14,8 @@ function route(id: string, order: number): Route {
     gameRouteId: null,
     createdAt: "2020-01-01T00:00:00.000Z",
     updatedAt: "2020-01-01T00:00:00.000Z",
+    ownerId: null,
+    deletedAt: null,
   };
 }
 
@@ -34,6 +36,8 @@ function death(
     notes: null,
     createdAt,
     updatedAt: createdAt,
+    ownerId: null,
+    deletedAt: null,
   };
 }
 

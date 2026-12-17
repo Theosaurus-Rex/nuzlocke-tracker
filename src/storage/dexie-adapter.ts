@@ -101,6 +101,28 @@ class NuzlockeDexie extends Dexie {
             encounter.missReason ??= null;
           }),
       );
+    this.version(5)
+      .stores({
+        runs: "id, status",
+        routes: "id, runId",
+        encounters: "id, runId, routeId, monId",
+        mons: "id, runId, status, encounterId",
+        deaths: "id, runId, monId, cause.fightId",
+        fights: "id, runId, status",
+      })
+      .upgrade((tx) =>
+        Promise.all(
+          TABLE_NAMES.map((name) =>
+            tx
+              .table<Timestamped, string>(name)
+              .toCollection()
+              .modify((row) => {
+                row.ownerId ??= null;
+                row.deletedAt ??= null;
+              }),
+          ),
+        ),
+      );
   }
 }
 
@@ -158,23 +180,28 @@ class DexieRepository<T extends Timestamped, TIndexed extends keyof T> implement
     this.table = table;
   }
 
-  get(id: string): Promise<T | undefined> {
+  async get(id: string): Promise<T | undefined> {
+    return live(await this.table.get(id));
+  }
+
+  getIncludingDeleted(id: string): Promise<T | undefined> {
     return this.table.get(id);
   }
 
-  getAll(): Promise<T[]> {
-    return this.table.toArray();
+  async getAll(): Promise<T[]> {
+    return (await this.table.toArray()).filter(isLive);
   }
 
-  where<K extends TIndexed>(field: K, value: T[K]): Promise<T[]> {
+  async where<K extends TIndexed>(field: K, value: T[K]): Promise<T[]> {
     if (value === null || value === undefined) {
-      return Promise.reject(unindexableValueError(field, value as null | undefined));
+      throw unindexableValueError(field, value as null | undefined);
     }
 
-    return this.table
+    const rows = await this.table
       .where(String(field))
       .equals(value as unknown as IndexableType)
       .toArray();
+    return rows.filter(isLive);
   }
 
   async put(record: Draft<T>): Promise<T> {
@@ -183,7 +210,8 @@ class DexieRepository<T extends Timestamped, TIndexed extends keyof T> implement
     const now = new Date().toISOString();
     const createdAt = existing ? existing.createdAt : (record.createdAt ?? now);
 
-    const next = { ...record, id, createdAt, updatedAt: now } as T;
+    const ownerId = record.ownerId ?? existing?.ownerId ?? null;
+    const next = { ...record, id, createdAt, updatedAt: now, ownerId, deletedAt: null } as T;
     await this.table.put(next);
     return next;
   }
@@ -197,7 +225,12 @@ class DexieRepository<T extends Timestamped, TIndexed extends keyof T> implement
   }
 
   async delete(id: string): Promise<void> {
-    await this.table.delete(id);
+    const existing = await this.table.get(id);
+    if (!existing || existing.deletedAt !== null) {
+      return;
+    }
+    const now = new Date().toISOString();
+    await this.table.put({ ...existing, deletedAt: now, updatedAt: now });
   }
 
   async restoreMany(rows: T[]): Promise<T[]> {
@@ -211,12 +244,30 @@ class DexieRepository<T extends Timestamped, TIndexed extends keyof T> implement
     }
     const results: T[] = [];
     for (const row of rows) {
-      const next = { ...row };
+      const next = { ...row, ownerId: row.ownerId ?? null, deletedAt: row.deletedAt ?? null };
       await this.table.put(next);
       results.push(next);
     }
     return results;
   }
+}
+
+function isLive(row: Timestamped): boolean {
+  return row.deletedAt === null || row.deletedAt === undefined;
+}
+
+function live<T extends Timestamped>(row: T | undefined): T | undefined {
+  return row && isLive(row) ? row : undefined;
+}
+
+async function markAllDeleted<T extends Timestamped>(table: Table<T, string>): Promise<void> {
+  const now = new Date().toISOString();
+  await table.toCollection().modify((row) => {
+    if (isLive(row)) {
+      row.deletedAt = now;
+      row.updatedAt = now;
+    }
+  });
 }
 
 class DexieStorageAdapter implements StorageAdapter {
@@ -266,26 +317,29 @@ class DexieStorageAdapter implements StorageAdapter {
       this.fights.getAll(),
     ]);
 
+    const own = <T extends Timestamped>(rows: T[]): T[] =>
+      rows.filter((row) => row.ownerId === null);
+
     return {
       schemaVersion: SCHEMA_VERSION,
       exportedAt: new Date().toISOString(),
-      runs,
-      routes,
-      encounters,
-      mons,
-      deaths,
-      fights,
+      runs: own(runs),
+      routes: own(routes),
+      encounters: own(encounters),
+      mons: own(mons),
+      deaths: own(deaths),
+      fights: own(fights),
     };
   }
 
   async clear(): Promise<void> {
     await Promise.all([
-      this.tables.runs.clear(),
-      this.tables.routes.clear(),
-      this.tables.encounters.clear(),
-      this.tables.mons.clear(),
-      this.tables.deaths.clear(),
-      this.tables.fights.clear(),
+      markAllDeleted(this.tables.runs),
+      markAllDeleted(this.tables.routes),
+      markAllDeleted(this.tables.encounters),
+      markAllDeleted(this.tables.mons),
+      markAllDeleted(this.tables.deaths),
+      markAllDeleted(this.tables.fights),
     ]);
   }
 
@@ -294,7 +348,7 @@ class DexieStorageAdapter implements StorageAdapter {
     // still checks cause.type, so this holds even if that sparse behaviour ever changed.
     const matches = await this.tables.deaths.where("cause.fightId").equals(fightId).toArray();
     return matches.filter(
-      (death) => death.cause.type === "trainer" && death.cause.fightId === fightId,
+      (death) => isLive(death) && death.cause.type === "trainer" && death.cause.fightId === fightId,
     );
   }
 }

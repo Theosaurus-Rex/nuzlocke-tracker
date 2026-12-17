@@ -10,14 +10,17 @@ export interface Timestamped {
   id: string;
   createdAt: string;
   updatedAt: string;
+  ownerId: string | null;
+  deletedAt: string | null;
 }
 
+type StampKey = "id" | "createdAt" | "updatedAt" | "ownerId" | "deletedAt";
+
 /**
- * A row before it is persisted. `id`, `createdAt` and `updatedAt` are optional: supply them to
- * round-trip an existing row, or omit them and the storage adapter assigns and stamps them.
+ * A row before it is persisted. The stamp fields are optional: supply them to round-trip an
+ * existing row, or omit them and the storage adapter assigns and stamps them.
  */
-export type Draft<T extends Timestamped> = Omit<T, "id" | "createdAt" | "updatedAt"> &
-  Partial<Pick<T, "id" | "createdAt" | "updatedAt">>;
+export type Draft<T extends Timestamped> = Omit<T, StampKey> & Partial<Pick<T, StampKey>>;
 
 export const GAME_IDS = [
   "red",

@@ -430,6 +430,8 @@ describe("parseBundle — row validation", () => {
           ...makeRunDraft(),
           createdAt: "2026-01-01T00:00:00.000Z",
           updatedAt: "2026-01-01T00:00:00.000Z",
+          ownerId: null,
+          deletedAt: null,
         },
       ] as unknown as Run[],
     });
@@ -447,6 +449,8 @@ describe("parseBundle — row validation", () => {
       id: "run-1",
       createdAt: "2026-01-01T00:00:00.000Z",
       updatedAt: "2026-01-01T00:00:00.000Z",
+      ownerId: null,
+      deletedAt: null,
       ...makeRunDraft({ name: 42 as unknown as string }),
     };
     const bundle = emptyBundle({ runs: [run] });
@@ -464,6 +468,8 @@ describe("parseBundle — row validation", () => {
       id: "run-1",
       createdAt: "2026-01-01T00:00:00.000Z",
       updatedAt: "2026-01-01T00:00:00.000Z",
+      ownerId: null,
+      deletedAt: null,
       ...makeRunDraft({ status: "in-progress" as unknown as Run["status"] }),
     };
     const bundle = emptyBundle({ runs: [run] });
@@ -481,12 +487,16 @@ describe("parseBundle — row validation", () => {
       id: "run-1",
       createdAt: "2026-01-01T00:00:00.000Z",
       updatedAt: "2026-01-01T00:00:00.000Z",
+      ownerId: null,
+      deletedAt: null,
       ...makeRunDraft(),
     };
     const mon: Mon = {
       id: "mon-1",
       createdAt: "2026-01-01T00:00:00.000Z",
       updatedAt: "2026-01-01T00:00:00.000Z",
+      ownerId: null,
+      deletedAt: null,
       ...makeMonDraft(run.id),
     };
     const malformedCause = {
@@ -498,6 +508,8 @@ describe("parseBundle — row validation", () => {
       id: "death-1",
       createdAt: "2026-01-01T00:00:00.000Z",
       updatedAt: "2026-01-01T00:00:00.000Z",
+      ownerId: null,
+      deletedAt: null,
       ...makeDeathDraft(run.id, mon.id, { cause: malformedCause }),
     };
     const bundle = emptyBundle({ runs: [run], mons: [mon], deaths: [death] });
@@ -515,6 +527,8 @@ describe("parseBundle — row validation", () => {
       id: "route-1",
       createdAt: "2026-01-01T00:00:00.000Z",
       updatedAt: "2026-01-01T00:00:00.000Z",
+      ownerId: null,
+      deletedAt: null,
       ...makeRouteDraft("no-such-run"),
     };
     const bundle = emptyBundle({ routes: [route] });
@@ -532,12 +546,16 @@ describe("parseBundle — row validation", () => {
       id: "run-1",
       createdAt: "2026-01-01T00:00:00.000Z",
       updatedAt: "2026-01-01T00:00:00.000Z",
+      ownerId: null,
+      deletedAt: null,
       ...makeRunDraft({ status: "bogus" as unknown as Run["status"] }),
     };
     const route: Route = {
       id: "route-1",
       createdAt: "2026-01-01T00:00:00.000Z",
       updatedAt: "2026-01-01T00:00:00.000Z",
+      ownerId: null,
+      deletedAt: null,
       ...makeRouteDraft("no-such-run"),
     };
     const bundle = emptyBundle({ runs: [run], routes: [route] });
@@ -563,35 +581,52 @@ describe("parseBundle — row validation", () => {
  * one field and any resulting error is attributable to that field alone. */
 function baseValidBundle(): ExportBundle {
   const timestamp = "2026-01-01T00:00:00.000Z";
-  const run: Run = { id: "run-1", createdAt: timestamp, updatedAt: timestamp, ...makeRunDraft() };
+  const run: Run = {
+    id: "run-1",
+    createdAt: timestamp,
+    updatedAt: timestamp,
+    ownerId: null,
+    deletedAt: null,
+    ...makeRunDraft(),
+  };
   const route: Route = {
     id: "route-1",
     createdAt: timestamp,
     updatedAt: timestamp,
+    ownerId: null,
+    deletedAt: null,
     ...makeRouteDraft(run.id),
   };
   const encounter: Encounter = {
     id: "enc-1",
     createdAt: timestamp,
     updatedAt: timestamp,
+    ownerId: null,
+    deletedAt: null,
     ...makeEncounterDraft(run.id, route.id),
   };
   const mon: Mon = {
     id: "mon-1",
     createdAt: timestamp,
     updatedAt: timestamp,
+    ownerId: null,
+    deletedAt: null,
     ...makeMonDraft(run.id, { caughtRouteId: route.id }),
   };
   const death: Death = {
     id: "death-1",
     createdAt: timestamp,
     updatedAt: timestamp,
+    ownerId: null,
+    deletedAt: null,
     ...makeDeathDraft(run.id, mon.id),
   };
   const fight: Fight = {
     id: "fight-1",
     createdAt: timestamp,
     updatedAt: timestamp,
+    ownerId: null,
+    deletedAt: null,
     ...makeFightDraft(run.id),
   };
 
@@ -1071,5 +1106,145 @@ describe("run outcome validation", () => {
     const result = parseBundle(JSON.stringify(bundle));
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.errors.join(" ")).toMatch(/does not reference a fight/);
+  });
+});
+
+function withoutStamps(row: object): Record<string, unknown> {
+  const legacy: Record<string, unknown> = { ...row };
+  delete legacy.ownerId;
+  delete legacy.deletedAt;
+  return legacy;
+}
+
+describe("owner and delete markers in backups", () => {
+  it("upgrades a version 7 bundle by giving every row no owner and no marker", async () => {
+    const adapter = createMemoryAdapter();
+    await adapter.init();
+    await seedFullRun(adapter);
+    const bundle = await exportBundle(adapter);
+    const v7 = {
+      ...bundle,
+      schemaVersion: 7,
+      runs: bundle.runs.map(withoutStamps),
+      routes: bundle.routes.map(withoutStamps),
+      encounters: bundle.encounters.map(withoutStamps),
+      mons: bundle.mons.map(withoutStamps),
+      deaths: bundle.deaths.map(withoutStamps),
+      fights: bundle.fights.map(withoutStamps),
+    };
+
+    const result = parseBundle(JSON.stringify(v7));
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.bundle.schemaVersion).toBe(SCHEMA_VERSION);
+      for (const rows of [
+        result.bundle.runs,
+        result.bundle.routes,
+        result.bundle.mons,
+        result.bundle.deaths,
+        result.bundle.fights,
+      ]) {
+        expect(rows).toHaveLength(1);
+        expect(rows[0]).toMatchObject({ ownerId: null, deletedAt: null });
+      }
+    }
+  });
+
+  it("refuses a current bundle whose owner is not a string or null", async () => {
+    const adapter = createMemoryAdapter();
+    await adapter.init();
+    await seedFullRun(adapter);
+    const bundle = await exportBundle(adapter);
+    const bad = { ...bundle, runs: bundle.runs.map((run) => ({ ...run, ownerId: 5 })) };
+
+    expect(parseBundle(JSON.stringify(bad)).ok).toBe(false);
+  });
+
+  it("leaves a marked run and its rows out of an import", async () => {
+    const source = createMemoryAdapter();
+    await source.init();
+    const { run, mon } = await seedFullRun(source);
+    const bundle = await exportBundle(source);
+    const marked: ExportBundle = {
+      ...bundle,
+      runs: bundle.runs.map((row) => ({ ...row, deletedAt: "2026-02-01T00:00:00.000Z" })),
+      mons: bundle.mons.map((row) => ({ ...row, deletedAt: null })),
+    };
+    const target = createMemoryAdapter();
+    await target.init();
+
+    const summary = await importBundle(target, marked, "replace");
+
+    expect(summary.imported).toEqual([]);
+    expect(await target.runs.get(run.id)).toBeUndefined();
+    expect(await target.mons.get(mon.id)).toBeUndefined();
+    expect(await target.mons.getIncludingDeleted(mon.id)).toBeUndefined();
+  });
+
+  it("leaves a marked child row out of an import", async () => {
+    const source = createMemoryAdapter();
+    await source.init();
+    const { run, route } = await seedFullRun(source);
+    const bundle = await exportBundle(source);
+    const marked: ExportBundle = {
+      ...bundle,
+      routes: bundle.routes.map((row) => ({ ...row, deletedAt: "2026-02-01T00:00:00.000Z" })),
+    };
+    const target = createMemoryAdapter();
+    await target.init();
+
+    await importBundle(target, marked, "replace");
+
+    expect(await target.runs.get(run.id)).toBeDefined();
+    expect(await target.routes.getIncludingDeleted(route.id)).toBeUndefined();
+  });
+
+  it("imports a foreign owner's rows as the user's own", async () => {
+    const source = createMemoryAdapter();
+    await source.init();
+    const { run, mon } = await seedFullRun(source);
+    const bundle = await exportBundle(source);
+    const foreign: ExportBundle = {
+      ...bundle,
+      runs: bundle.runs.map((row) => ({ ...row, ownerId: "partner" })),
+      mons: bundle.mons.map((row) => ({ ...row, ownerId: "partner" })),
+    };
+    const target = createMemoryAdapter();
+    await target.init();
+
+    await importBundle(target, foreign, "replace");
+
+    expect((await target.runs.get(run.id))?.ownerId).toBeNull();
+    expect((await target.mons.get(mon.id))?.ownerId).toBeNull();
+    expect((await target.exportAll()).runs).toHaveLength(1);
+  });
+
+  it("brings a deleted run back when a backup holding it is merged", async () => {
+    const adapter = createMemoryAdapter();
+    await adapter.init();
+    const { run } = await seedFullRun(adapter);
+    const backup = await exportBundle(adapter);
+    await adapter.runs.delete(run.id);
+
+    const preview = previewImport(backup, "merge", await adapter.runs.getAll());
+    const summary = await importBundle(adapter, backup, "merge");
+
+    expect(preview.toImport).toEqual([{ id: run.id, name: run.name }]);
+    expect(summary.skipped).toEqual([]);
+    expect((await adapter.runs.get(run.id))?.deletedAt).toBeNull();
+  });
+
+  it("never exports a delete marker", async () => {
+    const adapter = createMemoryAdapter();
+    await adapter.init();
+    const { run, route } = await seedFullRun(adapter);
+    await adapter.routes.delete(route.id);
+    await adapter.runs.delete(run.id);
+
+    const bundle = await exportBundle(adapter);
+
+    expect(bundle.runs).toEqual([]);
+    expect(bundle.routes).toEqual([]);
   });
 });

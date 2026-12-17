@@ -14,7 +14,7 @@ import { StorageProvider } from "@/storage/storage-context";
 import { FightsScreen } from "./fights-screen";
 import { emptyMoveset } from "@/domain/moveset";
 
-type FightDraft = Omit<Fight, "id" | "createdAt" | "updatedAt">;
+type FightDraft = Omit<Fight, "id" | "createdAt" | "updatedAt" | "ownerId" | "deletedAt">;
 
 function fightDraft(runId: string, overrides: Partial<FightDraft>): FightDraft {
   return {
