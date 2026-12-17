@@ -5,6 +5,7 @@ import type { Fight } from "@/domain/types";
 import { heartgold } from "@/game/data/heartgold";
 
 import type { StorageAdapter } from "./adapter";
+import { parseBundle } from "./backup";
 import { createMemoryAdapter } from "./memory-adapter";
 import { persistAddCustomFight, persistCreateRun, persistDeleteCustomFight } from "./mutations";
 
@@ -224,5 +225,44 @@ describe("persistDeleteCustomFight", () => {
 
     await expect(persistDeleteCustomFight(adapter, { fight: custom })).rejects.toThrow();
     expect(await snapshot(adapter)).toBe(before);
+  });
+});
+
+describe("deleting the fight that ended a lost run", () => {
+  async function lostAtCustomFight() {
+    const { adapter, run } = await seed();
+    const custom = await persistAddCustomFight(adapter, {
+      runId: run.id,
+      name: "Rematch",
+      levelCap: null,
+      beforeFightId: null,
+    });
+    await adapter.runs.put({
+      ...run,
+      status: "finished",
+      finishedAt: "2026-12-01T00:00:00.000Z",
+      outcome: "lost",
+      wipedAtFightId: custom.id,
+    });
+    await persistDeleteCustomFight(adapter, { fight: custom });
+    return { adapter, run };
+  }
+
+  it("keeps the run lost and forgets the fight", async () => {
+    const { adapter, run } = await lostAtCustomFight();
+
+    expect(await adapter.runs.get(run.id)).toMatchObject({
+      status: "finished",
+      outcome: "lost",
+      wipedAtFightId: null,
+    });
+  });
+
+  it("still exports a bundle that imports cleanly", async () => {
+    const { adapter } = await lostAtCustomFight();
+
+    const bundle = await adapter.exportAll();
+
+    expect(parseBundle(JSON.stringify(bundle)).ok).toBe(true);
   });
 });

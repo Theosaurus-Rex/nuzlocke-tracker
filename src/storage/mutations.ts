@@ -551,6 +551,11 @@ export async function persistDeleteCustomFight(
       );
     }
 
+    const run = await tx.runs.get(current.runId);
+    if (run?.wipedAtFightId === current.id) {
+      await tx.runs.put({ ...run, wipedAtFightId: null });
+    }
+
     await tx.fights.delete(current.id);
   });
 }
