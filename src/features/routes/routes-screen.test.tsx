@@ -235,6 +235,41 @@ describe("RoutesScreen", () => {
     expect(await findRouteInList("Route 46")).toBeInTheDocument();
   });
 
+  it("filters to skipped routes with the skipped chip and hides them under other chips", async () => {
+    const adapter = createMemoryAdapter();
+    const run = await adapter.runs.put(makeRunDraft());
+    const caughtRoute = await adapter.routes.put(
+      makeRouteDraft(run.id, { name: "New Bark Town", order: 100 }),
+    );
+    const caughtEncounter = await adapter.encounters.put(
+      makeEncounterDraft(run.id, caughtRoute.id, { status: "caught" }),
+    );
+    await adapter.mons.put(makeMonDraft(run.id, { encounterId: caughtEncounter.id }));
+    const skippedRoute = await adapter.routes.put(
+      makeRouteDraft(run.id, { name: "Route 46", order: 200 }),
+    );
+    await adapter.encounters.put(
+      makeEncounterDraft(run.id, skippedRoute.id, { status: "skipped" }),
+    );
+
+    renderScreen(adapter, run.id);
+    await findRouteInList("Route 46");
+
+    const counters = screen.getByRole("group", { name: "Route counters" });
+    const list = screen.getByRole("list");
+
+    await userEvent.click(within(counters).getByRole("button", { name: /caught/i }));
+    expect(within(list).queryByText("Route 46")).not.toBeInTheDocument();
+
+    await userEvent.click(within(counters).getByRole("button", { name: /caught/i }));
+    const skippedChip = within(counters).getByRole("button", { name: /1 skipped/i });
+    await userEvent.click(skippedChip);
+
+    expect(skippedChip).toHaveAttribute("aria-pressed", "true");
+    expect(within(list).getByText("Route 46")).toBeInTheDocument();
+    expect(within(list).queryByText("New Bark Town")).not.toBeInTheDocument();
+  });
+
   it("combines two active chips as an OR, and keeps the counts fixed while filtering", async () => {
     const adapter = createMemoryAdapter();
     const run = await adapter.runs.put(makeRunDraft());
