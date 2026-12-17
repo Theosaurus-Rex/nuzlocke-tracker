@@ -50,6 +50,7 @@ async function seed(rules: Partial<Rules> = { shinyClause: true }) {
     level: null,
     monId: null,
     notes: null,
+    missReason: null,
   });
   return { adapter, run, route, encounter };
 }

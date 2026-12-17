@@ -66,6 +66,7 @@ export type ParseResult = { ok: true; bundle: ExportBundle } | { ok: false; erro
 const RUN_STATUSES = ["active", "finished"] as const;
 const RUN_OUTCOMES = ["won", "lost"] as const;
 const ENCOUNTER_STATUSES = ["open", "caught", "missed", "skipped"] as const;
+const MISS_REASONS = ["fainted", "fled"] as const;
 const MON_STATUSES = ["party", "box", "dead"] as const;
 const FIGHT_KINDS = ["gym", "elite_four", "champion", "rival", "boss", "custom"] as const;
 const FIGHT_STATUSES = ["pending", "cleared"] as const;
@@ -370,12 +371,17 @@ const ENCOUNTER_FIELDS: RowFields<Encounter> = {
   level: nullableNum,
   monId: nullableStr,
   notes: nullableStr,
+  missReason: nullableOneOf(MISS_REASONS),
 };
 
 function validateEncounters(rows: unknown[]): TableValidationResult {
-  return validateTable("encounters", rows, (label, row) =>
-    checkFields(label, row, ENCOUNTER_FIELDS),
-  );
+  return validateTable("encounters", rows, (label, row) => {
+    const errors = checkFields(label, row, ENCOUNTER_FIELDS);
+    if (row.status !== "missed" && row.missReason !== null && row.missReason !== undefined) {
+      errors.push(`${label}: only a missed encounter can have a "missReason".`);
+    }
+    return errors;
+  });
 }
 
 const MON_FIELDS: RowFields<Mon> = {
@@ -535,8 +541,17 @@ function upgradeV4(bundle: ExportBundle): ExportBundle {
 function upgradeV5(bundle: ExportBundle): ExportBundle {
   return {
     ...bundle,
-    schemaVersion: SCHEMA_VERSION,
+    schemaVersion: 6,
     runs: bundle.runs.map((run) => ({ ...run, outcome: null, wipedAtFightId: null })),
+  };
+}
+
+/** Version 6 encounters had no miss reason. A missed one stays missed with no reason. */
+function upgradeV6(bundle: ExportBundle): ExportBundle {
+  return {
+    ...bundle,
+    schemaVersion: SCHEMA_VERSION,
+    encounters: bundle.encounters.map((encounter) => ({ ...encounter, missReason: null })),
   };
 }
 
@@ -593,7 +608,8 @@ export function parseBundle(text: string): ParseResult {
   }
 
   const v5 = parsed.schemaVersion === 4 ? upgradeV4(parsed) : parsed;
-  const bundle = v5.schemaVersion === 5 ? upgradeV5(v5) : v5;
+  const v6 = v5.schemaVersion === 5 ? upgradeV5(v5) : v5;
+  const bundle = v6.schemaVersion === 6 ? upgradeV6(v6) : v6;
 
   const errors = validateBundleContents(bundle);
   if (errors.length > 0) {

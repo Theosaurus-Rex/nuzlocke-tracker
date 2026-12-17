@@ -17,7 +17,7 @@ import { findDupe } from "@/domain/dupes";
 import { emptyMoveset } from "@/domain/moveset";
 import { validateEncounter, type EncounterField } from "@/domain/encounter-validation";
 import type { CatchDetails } from "@/domain/transitions";
-import type { Encounter, Mon, Route, Rules } from "@/domain/types";
+import type { Encounter, MissReason, Mon, Route, Rules } from "@/domain/types";
 import { useEvolutionLine } from "@/game/pokeapi/queries";
 import { speciesDisplayName } from "@/game/pokeapi/resolve";
 import { useCatchBonus, useLogEncounter } from "@/storage/mutations";
@@ -39,6 +39,11 @@ const OUTCOMES: { value: Outcome; label: string }[] = [
   { value: "caught", label: "Caught" },
   { value: "missed", label: "Missed" },
   { value: "skipped", label: "Skipped" },
+];
+
+const MISS_REASONS: { value: MissReason; label: string }[] = [
+  { value: "fainted", label: "Knocked out" },
+  { value: "fled", label: "Fled" },
 ];
 
 function DupeNotice({ mon }: { mon: Mon }): ReactNode {
@@ -158,6 +163,7 @@ function LogEncounterForm({
   const saveMutation = bonus ? catchBonus : logEncounter;
 
   const [outcome, setOutcome] = useState<Outcome>("caught");
+  const [missReason, setMissReason] = useState<MissReason>("fainted");
   const [speciesId, setSpeciesId] = useState("");
   const details = useMonDetails({
     nickname: "",
@@ -237,6 +243,7 @@ function LogEncounterForm({
         outcome,
         details: outcome === "caught" ? catchDetails : undefined,
         speciesId: outcome === "caught" ? undefined : speciesId.trim() === "" ? null : speciesId,
+        missReason: outcome === "missed" ? missReason : undefined,
         existingEncounters,
       },
       { onSuccess: onDone },
@@ -350,6 +357,31 @@ function LogEncounterForm({
             />
           )}
         </div>
+
+        {outcome === "missed" && (
+          <div>
+            <Typography
+              as="span"
+              variant="eyebrow"
+              id="log-encounter-miss-reason"
+              className="mb-1 block"
+            >
+              What happened
+            </Typography>
+            <ToggleGroup
+              variant="segmented"
+              aria-labelledby="log-encounter-miss-reason"
+              value={missReason}
+              onValueChange={setMissReason}
+            >
+              {MISS_REASONS.map((option) => (
+                <ToggleGroupItem key={option.value} value={option.value}>
+                  {option.label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
+        )}
 
         {outcome !== "caught" ? (
           <div>{speciesBlock}</div>

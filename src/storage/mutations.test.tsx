@@ -409,6 +409,7 @@ describe("useLogEncounter", () => {
       level: 6,
       monId: "mon-existing",
       notes: null,
+      missReason: null,
       createdAt: "2026-09-17T00:00:00.000Z",
       updatedAt: "2026-09-17T00:00:00.000Z",
     };

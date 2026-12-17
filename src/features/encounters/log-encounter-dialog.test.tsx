@@ -632,6 +632,53 @@ describe("logging an encounter from the routes screen", () => {
     expect(await adapter.encounters.where("runId", run.id)).toEqual([]);
   });
 
+  it.each([
+    [null, "fainted"],
+    ["Fled", "fled"],
+  ] as const)("saves a missed encounter with reason %s as %s", async (choice, expected) => {
+    const user = userEvent.setup();
+    const adapter = createMemoryAdapter();
+    const run = await adapter.runs.put(makeRunDraft({ rules: DEFAULT_RULES }));
+    await adapter.routes.put({
+      runId: run.id,
+      name: "Route 29",
+      order: 100,
+      isCustom: false,
+      gameRouteId: null,
+    });
+
+    renderRoutesScreen(adapter, run.id);
+
+    const table = await screen.findByRole("table");
+    await user.click(within(table).getByRole("button", { name: "Log encounter" }));
+    await user.click(screen.getByRole("button", { name: "Missed" }));
+    expect(screen.getByRole("button", { name: "Knocked out" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    if (choice !== null) {
+      await user.click(screen.getByRole("button", { name: choice }));
+    }
+    await user.type(screen.getByLabelText("Species"), "Geodude");
+    await user.tab();
+    await user.click(screen.getByRole("button", { name: "Save encounter" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    const encounters = await adapter.encounters.where("runId", run.id);
+    expect(encounters.map((encounter) => encounter.missReason)).toEqual([expected]);
+  });
+
+  it("does not offer a reason for a caught or skipped encounter", async () => {
+    const user = userEvent.setup();
+    renderDialog({});
+
+    expect(screen.queryByRole("button", { name: "Knocked out" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Skipped" }));
+    expect(screen.queryByRole("button", { name: "Knocked out" })).not.toBeInTheDocument();
+  });
+
   it("still allows a skipped encounter with no species", async () => {
     const user = userEvent.setup();
     const adapter = createMemoryAdapter();

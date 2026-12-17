@@ -105,6 +105,37 @@ describe("RouteCardList", () => {
     expect(within(item).getAllByText(new RegExp(label, "i")).length).toBeGreaterThan(0);
   });
 
+  it.each([
+    ["fainted" as const, "knocked out"],
+    ["fled" as const, "fled"],
+  ])("says a missed encounter %s on its card", (missReason, text) => {
+    const routes = [makeRoute({ id: "route-1" })];
+    const encounters = [
+      makeEncounter({ routeId: "route-1", status: "missed", speciesId: "geodude", missReason }),
+    ];
+
+    renderCards({ routes, encounters, mons: [] });
+
+    expect(screen.getByRole("listitem")).toHaveTextContent(new RegExp(`Geodude.*${text}`));
+  });
+
+  it("shows no reason on a missed row logged before reasons existed", () => {
+    const routes = [makeRoute({ id: "route-1" })];
+    const encounters = [
+      makeEncounter({
+        routeId: "route-1",
+        status: "missed",
+        speciesId: "geodude",
+        missReason: null,
+      }),
+    ];
+
+    renderCards({ routes, encounters, mons: [] });
+
+    expect(screen.getByRole("listitem")).toHaveTextContent("Geodude");
+    expect(screen.getByRole("listitem")).not.toHaveTextContent(/fled|knocked out/i);
+  });
+
   it("shows a living catch's level rather than the word caught", () => {
     const routes = [makeRoute({ id: "route-1" })];
     const encounters = [

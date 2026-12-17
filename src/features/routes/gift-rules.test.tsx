@@ -230,6 +230,7 @@ describe("Gift clause", () => {
       level: null,
       monId: null,
       notes: null,
+      missReason: null,
     });
     renderRoutes(adapter, run.id);
 

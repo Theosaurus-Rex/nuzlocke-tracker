@@ -70,6 +70,7 @@ export function makeEncounterDraft(
     level: null,
     monId: null,
     notes: null,
+    missReason: null,
     ...overrides,
   };
 }

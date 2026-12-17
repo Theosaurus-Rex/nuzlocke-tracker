@@ -17,6 +17,7 @@ import {
   killMon,
   levelPartyToCap,
   missEncounter,
+  setMissReason,
   moveMonToBox,
   moveMonToParty,
   placeMon,
@@ -37,6 +38,7 @@ import type {
   Encounter,
   Fight,
   GameId,
+  MissReason,
   Mon,
   Route,
   Rules,
@@ -152,6 +154,8 @@ export interface LogEncounterInput {
   /** What was seen, when `outcome` is `'missed'` or `'skipped'`. Optional: a player often does
    * not know what fled. Ignored when `outcome` is `'caught'`, where `details.speciesId` applies. */
   speciesId?: string | null;
+  /** Why it was missed. Used only when `outcome` is `'missed'`, and defaults to fainted. */
+  missReason?: MissReason;
   /** The run's current encounters, used to refuse a second log against the same route. */
   existingEncounters: readonly Encounter[];
 }
@@ -161,7 +165,7 @@ export interface LogEncounterResult {
   mon: Mon | null;
 }
 
-async function persistLogEncounter(
+export async function persistLogEncounter(
   adapter: StorageAdapter,
   input: LogEncounterInput,
 ): Promise<LogEncounterResult> {
@@ -186,11 +190,15 @@ async function persistLogEncounter(
       level: null,
       monId: null,
       notes: null,
+      missReason: null,
     });
 
     if (input.outcome === "missed") {
       const encounter = await tx.encounters.put(
-        missEncounter({ ...openEncounter, speciesId: input.speciesId ?? null }),
+        missEncounter(
+          { ...openEncounter, speciesId: input.speciesId ?? null },
+          input.missReason ?? "fainted",
+        ),
       );
       return { encounter, mon: null };
     }
@@ -595,6 +603,28 @@ export async function persistResetEncounter(
 
 export function useResetEncounter(): UseMutationResult<void, Error, ResetEncounterInput> {
   return useRunMutation(persistResetEncounter, (_result, input) => input.encounter.runId);
+}
+
+export interface SetMissReasonInput {
+  encounterId: string;
+  missReason: MissReason;
+}
+
+export async function persistSetMissReason(
+  adapter: StorageAdapter,
+  input: SetMissReasonInput,
+): Promise<Encounter> {
+  return adapter.transaction(async (tx) => {
+    const encounter = await tx.encounters.get(input.encounterId);
+    if (encounter === undefined) {
+      throw new Error(`Encounter ${input.encounterId} no longer exists.`);
+    }
+    return tx.encounters.put(setMissReason(encounter, input.missReason));
+  });
+}
+
+export function useSetMissReason(): UseMutationResult<Encounter, Error, SetMissReasonInput> {
+  return useRunMutation(persistSetMissReason, (encounter) => encounter.runId);
 }
 
 export interface LogDeathInput {

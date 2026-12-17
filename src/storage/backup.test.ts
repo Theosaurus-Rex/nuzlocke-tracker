@@ -55,6 +55,12 @@ function withoutOutcome(run: Run): Record<string, unknown> {
   return legacy;
 }
 
+function withoutMissReason(encounter: Encounter): Record<string, unknown> {
+  const legacy: Record<string, unknown> = { ...encounter };
+  delete legacy.missReason;
+  return legacy;
+}
+
 describe("round trip", () => {
   it("exporting then importing (replace) into a fresh adapter reproduces the data, including createdAt", async () => {
     const source = createMemoryAdapter();
@@ -291,6 +297,90 @@ describe("parseBundle — schemaVersion", () => {
     }
   });
 
+  it("upgrades a version 6 bundle by giving every encounter no miss reason", async () => {
+    const adapter = createMemoryAdapter();
+    await adapter.init();
+    const { run, route } = await seedFullRun(adapter);
+    await adapter.encounters.put(
+      makeEncounterDraft(run.id, route.id, { status: "missed", speciesId: "rattata" }),
+    );
+    const bundle = await exportBundle(adapter);
+    const v6 = {
+      ...bundle,
+      schemaVersion: 6,
+      encounters: bundle.encounters.map((encounter) => withoutMissReason(encounter)),
+    };
+
+    const result = parseBundle(JSON.stringify(v6));
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.bundle.schemaVersion).toBe(SCHEMA_VERSION);
+      expect(result.bundle.encounters).toHaveLength(1);
+      expect(result.bundle.encounters[0]?.status).toBe("missed");
+      expect(result.bundle.encounters[0]?.missReason).toBeNull();
+    }
+  });
+
+  it("keeps a recorded miss reason through an export and import", async () => {
+    const source = createMemoryAdapter();
+    await source.init();
+    const { run, route } = await seedFullRun(source);
+    const missed = await source.encounters.put(
+      makeEncounterDraft(run.id, route.id, { status: "missed", missReason: "fled" }),
+    );
+    const parsed = parseBundle(serializeBundle(await exportBundle(source)));
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    const target = createMemoryAdapter();
+    await target.init();
+    await importBundle(target, parsed.bundle, "replace");
+
+    expect((await target.encounters.get(missed.id))?.missReason).toBe("fled");
+  });
+
+  it("rejects a miss reason that is not fainted or fled", async () => {
+    const adapter = createMemoryAdapter();
+    await adapter.init();
+    const { run, route } = await seedFullRun(adapter);
+    await adapter.encounters.put(
+      makeEncounterDraft(run.id, route.id, { status: "missed", missReason: "fled" }),
+    );
+    const bundle = await exportBundle(adapter);
+    const bad = {
+      ...bundle,
+      encounters: bundle.encounters.map((encounter) => ({ ...encounter, missReason: "ran" })),
+    };
+
+    const result = parseBundle(JSON.stringify(bad));
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors.join(" ")).toMatch(/missReason/);
+    }
+  });
+
+  it("rejects a miss reason on a caught encounter", async () => {
+    const adapter = createMemoryAdapter();
+    await adapter.init();
+    const { run, route } = await seedFullRun(adapter);
+    await adapter.encounters.put(
+      makeEncounterDraft(run.id, route.id, { status: "caught", monId: "mon-1" }),
+    );
+    const bundle = await exportBundle(adapter);
+    const bad = {
+      ...bundle,
+      encounters: bundle.encounters.map((encounter) => ({ ...encounter, missReason: "fled" })),
+    };
+
+    const result = parseBundle(JSON.stringify(bad));
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors.join(" ")).toMatch(/only a missed encounter/);
+    }
+  });
+
   it("carries a version 4 bundle through to the current version", async () => {
     const adapter = createMemoryAdapter();
     await adapter.init();
@@ -307,6 +397,7 @@ describe("parseBundle — schemaVersion", () => {
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.bundle.runs[0]?.outcome).toBeNull();
+      expect(result.bundle.schemaVersion).toBe(SCHEMA_VERSION);
     }
   });
 
