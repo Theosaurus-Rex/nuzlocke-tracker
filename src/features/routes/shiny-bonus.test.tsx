@@ -67,6 +67,7 @@ async function seed(rules: Partial<Rules>, statuses: EncounterStatus[]) {
       level: null,
       monId: null,
       notes: null,
+      missReason: null,
     });
     routes.push(route);
   }

@@ -220,6 +220,41 @@ describe("RouteTable", () => {
     expect(screen.getByText("Geodude")).toBeInTheDocument();
   });
 
+  it.each([
+    ["fainted" as const, "knocked out"],
+    ["fled" as const, "fled"],
+  ])("says a missed encounter %s on its row", (missReason, text) => {
+    const routes = [makeRoute({ id: "route-1" })];
+    const encounters = [
+      makeEncounter({
+        routeId: "route-1",
+        status: "missed",
+        speciesId: "geodude",
+        missReason,
+      }),
+    ];
+
+    renderTable({ routes, encounters, mons: [] });
+
+    expect(screen.getAllByRole("row")[1]).toHaveTextContent(new RegExp(`Geodude.*${text}`));
+  });
+
+  it("names the reason on a missed row with no species", () => {
+    const routes = [makeRoute({ id: "route-1" })];
+    const encounters = [
+      makeEncounter({
+        routeId: "route-1",
+        status: "missed",
+        speciesId: null,
+        missReason: "fainted",
+      }),
+    ];
+
+    renderTable({ routes, encounters, mons: [] });
+
+    expect(screen.getAllByRole("row")[1]).toHaveTextContent("Knocked out");
+  });
+
   it("prefers the mon's level over the encounter's level", () => {
     const routes = [makeRoute({ id: "route-1" })];
     const encounters = [

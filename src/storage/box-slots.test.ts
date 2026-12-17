@@ -79,6 +79,7 @@ async function openEncounter(adapter: StorageAdapter) {
     level: null,
     monId: null,
     notes: null,
+    missReason: null,
   });
 }
 
@@ -238,6 +239,7 @@ describe("settling existing runs", () => {
       level: 10,
       monId: leaver.id,
       notes: null,
+      missReason: null,
     });
     await adapter.mons.put({ ...leaver, encounterId: encounter.id });
 

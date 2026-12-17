@@ -64,6 +64,8 @@ export type RunOutcome = "won" | "lost";
 
 export type EncounterStatus = "open" | "caught" | "missed" | "skipped";
 
+export type MissReason = "fainted" | "fled";
+
 export type MonStatus = "party" | "box" | "dead";
 
 export type FightKind = "gym" | "elite_four" | "champion" | "rival" | "boss" | "custom";
@@ -132,6 +134,8 @@ export type Encounter = Timestamped & {
   /** Set when caught. */
   monId: string | null;
   notes: string | null;
+  /** Why a missed encounter was lost. Null unless missed, and on a missed one from before reasons existed. */
+  missReason: MissReason | null;
 };
 
 /** One entry per move slot. */

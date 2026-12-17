@@ -12,7 +12,7 @@ import {
   missEncounter,
   skipEncounter,
 } from "@/domain/transitions";
-import type { Cause, Fight, Gender, Mon, Moveset, Run } from "@/domain/types";
+import type { Cause, Fight, Gender, MissReason, Mon, Moveset, Run } from "@/domain/types";
 
 import type { StorageAdapter } from "./adapter";
 import { persistAddCustomRoute, persistCreateRun } from "./mutations";
@@ -45,7 +45,8 @@ interface MonPlan {
 
 type Outcome =
   | { kind: "caught"; placement: "party" | "box"; mon: MonPlan }
-  | { kind: "missed" | "skipped"; species: string | null };
+  | { kind: "skipped"; species: string | null }
+  | { kind: "missed"; species: string | null; missReason: MissReason };
 
 type Plan = { route: number } & Outcome;
 
@@ -139,7 +140,7 @@ const PLANS: Plan[] = [
       },
     },
   },
-  { route: 6, kind: "missed", species: "rattata" },
+  { route: 6, kind: "missed", species: "rattata", missReason: "fainted" },
   {
     route: 7,
     kind: "caught",
@@ -267,7 +268,7 @@ const PLANS: Plan[] = [
       boxOrder: 5,
     },
   },
-  { route: 16, kind: "missed", species: "zubat" },
+  { route: 16, kind: "missed", species: "zubat", missReason: "fled" },
   {
     route: 17,
     kind: "caught",
@@ -348,7 +349,7 @@ const PLANS: Plan[] = [
   extra(30, "tapu-koko", "Koko", 50, 17, undefined, padMoveset(["thunderbolt", "spirit-break"])),
   extra(31, "sirfetchd", "Leek", 42, 18),
   extra(32, "great-tusk", "Tusk", 45, undefined, { type: "other", detail: "Fell off a cliff" }),
-  { route: 33, kind: "missed", species: "corviknight" },
+  { route: 33, kind: "missed", species: "corviknight", missReason: "fainted" },
   extra(34, "sandshrew", "Dusty", 15, 19),
   extra(35, "onix", "Slate", 16, 20),
   extra(36, "gastly", "Wisp", 17, 21),
@@ -383,7 +384,7 @@ function extra(
 
 const BONUS_SHINY_ROUTE = 0;
 const CUSTOM_ROUTE_NAME = "Headbutt tree by Route 30";
-const CUSTOM_ROUTE_OUTCOME: Outcome = { kind: "missed", species: "heracross" };
+const CUSTOM_ROUTE_OUTCOME: Outcome = { kind: "missed", species: "heracross", missReason: "fled" };
 
 async function resolveEncounter(
   tx: StorageAdapter,
@@ -400,11 +401,14 @@ async function resolveEncounter(
     level: null,
     monId: null,
     notes: null,
+    missReason: null,
   });
 
   if (outcome.kind !== "caught") {
     const seen = { ...open, speciesId: outcome.species };
-    await tx.encounters.put(outcome.kind === "missed" ? missEncounter(seen) : skipEncounter(seen));
+    await tx.encounters.put(
+      outcome.kind === "missed" ? missEncounter(seen, outcome.missReason) : skipEncounter(seen),
+    );
     return null;
   }
 

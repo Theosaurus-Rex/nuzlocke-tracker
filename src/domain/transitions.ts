@@ -12,6 +12,7 @@ import type {
   Encounter,
   Fight,
   Gender,
+  MissReason,
   Mon,
   Moveset,
   Death,
@@ -213,9 +214,18 @@ export function catchShinyBonus(input: CatchBonusInput): Draft<Mon> {
   return catchBonus({ ...input, kind: "shiny" });
 }
 
-export function missEncounter(encounter: Encounter): Encounter {
+export function missEncounter(encounter: Encounter, missReason: MissReason): Encounter {
   assertEncounterOpen(encounter);
-  return { ...encounter, status: "missed" };
+  return { ...encounter, status: "missed", missReason };
+}
+
+export function setMissReason(encounter: Encounter, missReason: MissReason): Encounter {
+  if (encounter.status !== "missed") {
+    throw new Error(
+      `Cannot set a miss reason on encounter ${encounter.id}: status is '${encounter.status}', not 'missed'.`,
+    );
+  }
+  return { ...encounter, missReason };
 }
 
 export function skipEncounter(encounter: Encounter): Encounter {

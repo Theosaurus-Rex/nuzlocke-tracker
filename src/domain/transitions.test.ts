@@ -11,6 +11,7 @@ import {
   killMon,
   levelPartyToCap,
   missEncounter,
+  setMissReason,
   moveMonToBox,
   moveMonToParty,
   placeMon,
@@ -416,7 +417,11 @@ describe("missEncounter / skipEncounter", () => {
     transition: (encounter: Encounter) => Encounter;
     expected: Encounter["status"];
   }[] = [
-    { label: "missEncounter", transition: missEncounter, expected: "missed" },
+    {
+      label: "missEncounter",
+      transition: (encounter) => missEncounter(encounter, "fainted"),
+      expected: "missed",
+    },
     { label: "skipEncounter", transition: skipEncounter, expected: "skipped" },
   ];
 
@@ -993,7 +998,7 @@ describe("guard: encounter must be open", () => {
       (encounter) =>
         catchEncounter({ encounter, party: [], box: [], monId: "mon-1", details: catchDetails }),
     ],
-    ["missEncounter", (encounter) => missEncounter(encounter)],
+    ["missEncounter", (encounter) => missEncounter(encounter, "fainted")],
     ["skipEncounter", (encounter) => skipEncounter(encounter)],
   ];
 
@@ -1046,7 +1051,7 @@ describe("input immutability", () => {
       label: "missEncounter",
       input: missEncounterInput,
       run: () => {
-        missEncounter(missEncounterInput);
+        missEncounter(missEncounterInput, "fainted");
       },
     },
     {
@@ -1238,4 +1243,31 @@ describe("levelPartyToCap", () => {
   test("returns nothing when every party mon is at or over the cap", () => {
     expect(levelPartyToCap(mons, 5)).toEqual([]);
   });
+});
+
+describe("miss reasons", () => {
+  it.each(["fainted", "fled"] as const)("missEncounter records %s", (reason) => {
+    expect(missEncounter(makeEncounter(), reason).missReason).toBe(reason);
+  });
+
+  it("skipEncounter leaves the reason null", () => {
+    expect(skipEncounter(makeEncounter()).missReason).toBeNull();
+  });
+
+  it("setMissReason changes the reason on a missed encounter", () => {
+    const missed = missEncounter(makeEncounter(), "fainted");
+    expect(setMissReason(missed, "fled").missReason).toBe("fled");
+  });
+
+  it("setMissReason fills in a missed encounter that predates reasons", () => {
+    const legacy = makeEncounter({ status: "missed", missReason: null });
+    expect(setMissReason(legacy, "fainted").missReason).toBe("fainted");
+  });
+
+  it.each(["open", "caught", "skipped"] as const)(
+    "setMissReason rejects a %s encounter",
+    (status) => {
+      expect(() => setMissReason(makeEncounter({ status }), "fled")).toThrow(/not 'missed'/);
+    },
+  );
 });

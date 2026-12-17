@@ -4,7 +4,7 @@ import { SpeciesSprite } from "@/components/species-sprite";
 import type { StatusChipStatus } from "@/components/status-chip";
 import { Typography } from "@/components/typography";
 import type { BonusRow, RouteRow, RouteRowStatus } from "@/domain/route-rows";
-import type { Mon } from "@/domain/types";
+import type { MissReason, Mon } from "@/domain/types";
 import { speciesDisplayName } from "@/game/pokeapi/resolve";
 import type { Type } from "@/game/types";
 import { genderSymbol } from "@/lib/gender";
@@ -16,6 +16,11 @@ export const STATUS_LABEL: Record<RouteRowStatus, string> = {
   missed: "missed",
   skipped: "skipped",
   dead: "dead",
+};
+
+const MISS_REASON_LABEL: Record<MissReason, string> = {
+  fainted: "Knocked out",
+  fled: "Fled",
 };
 
 /** The species a row is about: the mon's current species if caught, else what was encountered. */
@@ -59,6 +64,8 @@ export function RowSpecies({
     );
   }
 
+  const missReason = row.status === "missed" ? row.encounter?.missReason : null;
+
   if (row.encounter?.speciesId != null) {
     return (
       <span>
@@ -66,10 +73,18 @@ export function RowSpecies({
         {row.status === "missed" && (
           <Typography as="span" variant="body" tone="muted">
             {" "}
-            &mdash; fled
+            &mdash; {missReason == null ? "fled" : MISS_REASON_LABEL[missReason].toLowerCase()}
           </Typography>
         )}
       </span>
+    );
+  }
+
+  if (missReason != null) {
+    return (
+      <Typography as="span" variant="body" tone="muted">
+        {MISS_REASON_LABEL[missReason]}
+      </Typography>
     );
   }
 

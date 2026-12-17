@@ -84,6 +84,23 @@ class NuzlockeDexie extends Dexie {
             run.wipedAtFightId ??= null;
           }),
       );
+    this.version(4)
+      .stores({
+        runs: "id, status",
+        routes: "id, runId",
+        encounters: "id, runId, routeId, monId",
+        mons: "id, runId, status, encounterId",
+        deaths: "id, runId, monId, cause.fightId",
+        fights: "id, runId, status",
+      })
+      .upgrade((tx) =>
+        tx
+          .table<Encounter, string>("encounters")
+          .toCollection()
+          .modify((encounter) => {
+            encounter.missReason ??= null;
+          }),
+      );
   }
 }
 
