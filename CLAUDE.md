@@ -97,7 +97,7 @@ nobody will notice; point at the command that prints the real number instead.
 | Tables | TanStack Table | |
 | Drag & drop | `@dnd-kit/core` + `@dnd-kit/sortable` **v6 line** | **not** `@dnd-kit/react` (still 0.x), **not** react-dnd (stale), **not** Pragmatic DnD (touch reliability) |
 | Storage | Dexie / IndexedDB, behind an adapter interface | |
-| Mobile | Capacitor 8 + `capacitor-community/sqlite` — deferred to M6 | **not** Tauri Mobile, **not** Expo/RN |
+| Mobile | Capacitor 9 + `capacitor-community/sqlite` — shell in place, SQLite still to come | **not** Tauri Mobile, **not** Expo/RN |
 | Backend | **None** until M7, then Supabase's free plan with our own sync | not Dexie Cloud or InstantDB (paid or a rewrite) |
 
 If you think one of these needs revisiting, say so once with your reasoning and move on.
@@ -118,6 +118,7 @@ between the table being written and the code being built.
 | shadcn/ui | CLI 4, `base-nova`, neutral | Now ships **Base UI** (`@base-ui/react`), *not* Radix |
 | `cn()` | the `cn` package | Replaces hand-rolled `clsx` + `tailwind-merge`; `src/lib/utils.ts` just re-exports it |
 | dnd-kit | `core` 6.3.x · `sortable` 10.0.x · `utilities` 3.2.x | `sortable` and `core` version independently, and the "v6 line" rule means `core`. `sortable` 10 peers `core ^6.3.0` |
+| Capacitor | 9.x | Decided 2026-12-18. 9 shipped on 30 Nov, and the store release should not start a year behind. `capacitor-community/sqlite` is still to come, in its 9.x line. Android builds need JDK 21 |
 | TanStack Table | **9.x** | The v8 API every tutorial shows is gone. There is no `useReactTable` and no `getCoreRowModel`: v9 is `useTable` + `tableFeatures({})` + `createColumnHelper`. `@tanstack/react-table/legacy` still exports the v8 shape, deprecated. Do not use the shim |
 
 The shadcn CLI reads path aliases from `tsconfig.json` only, but the Vite template splits
