@@ -109,7 +109,7 @@ describe("RunSwitcher", () => {
   it("shows the active run's game below the switcher", () => {
     render(<RunSwitcher runs={[RUN_A]} activeRunId={RUN_A.id} onSwitch={vi.fn()} />);
 
-    expect(screen.getByText("HeartGold")).toBeInTheDocument();
+    expect(screen.getByText("Pokémon HeartGold Version")).toBeInTheDocument();
   });
 
   it("appends the mode when the active run is a randomiser", () => {
@@ -119,7 +119,7 @@ describe("RunSwitcher", () => {
     };
     render(<RunSwitcher runs={[randomised]} activeRunId={randomised.id} onSwitch={vi.fn()} />);
 
-    expect(screen.getByText("HeartGold · randomised")).toBeInTheDocument();
+    expect(screen.getByText("Pokémon HeartGold Version · randomised")).toBeInTheDocument();
   });
 
   it("shows no game or mode line when no run is active", () => {

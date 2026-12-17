@@ -11,18 +11,23 @@ export function gamesInReleaseOrder(): GameData[] {
   return sortByRelease(Object.values(GAMES));
 }
 
-/** Names that start with the query come first, then names containing it. */
+/** Short names that start with the query come first, then short names containing it, then full titles. */
 export function searchGames(query: string): GameData[] {
   const q = toNameForm(query);
   const ordered = gamesInReleaseOrder();
   const nameOf = (game: GameData): string => toNameForm(game.name);
-  return [
-    ...ordered.filter((game) => nameOf(game).startsWith(q)),
-    ...ordered.filter((game) => !nameOf(game).startsWith(q) && nameOf(game).includes(q)),
-  ];
+  const titleOf = (game: GameData): string => toNameForm(game.title);
+  const prefixed = ordered.filter((game) => nameOf(game).startsWith(q));
+  const named = ordered.filter((game) => !prefixed.includes(game) && nameOf(game).includes(q));
+  const titled = ordered.filter(
+    (game) => !prefixed.includes(game) && !named.includes(game) && titleOf(game).includes(q),
+  );
+  return [...prefixed, ...named, ...titled];
 }
 
 export function findGameByName(text: string): GameData | undefined {
   const q = toNameForm(text);
-  return Object.values(GAMES).find((game) => toNameForm(game.name) === q);
+  return Object.values(GAMES).find(
+    (game) => toNameForm(game.name) === q || toNameForm(game.title) === q,
+  );
 }

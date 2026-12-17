@@ -52,6 +52,8 @@ export interface MonFields {
 export interface GameData {
   id: GameId;
   name: string;
+  /** The full title as on the box, such as "Pokémon Red Version". */
+  title: string;
   /** The generation whose types and move stats this game's runs resolve against. */
   generation: number;
   /** First release anywhere, as an ISO date. Hand-entered. */

@@ -12,6 +12,7 @@ import { routes } from "./routes";
 export const diamond: GameData = {
   id: "diamond",
   name: "Diamond",
+  title: "Pokémon Diamond Version",
   generation: 4,
   // Japan release, per Bulbapedia's Pokémon Diamond and Pearl Versions page.
   released: "2006-09-28",
@@ -20,4 +21,9 @@ export const diamond: GameData = {
   levelCaps,
 };
 
-export const pearl: GameData = { ...diamond, id: "pearl", name: "Pearl" };
+export const pearl: GameData = {
+  ...diamond,
+  id: "pearl",
+  name: "Pearl",
+  title: "Pokémon Pearl Version",
+};

@@ -12,6 +12,7 @@ import { routes } from "./routes";
 export const firered: GameData = {
   id: "firered",
   name: "FireRed",
+  title: "Pokémon FireRed Version",
   generation: 3,
   // Japan release, per Bulbapedia's Pokémon FireRed and LeafGreen page.
   released: "2004-01-29",
@@ -20,4 +21,9 @@ export const firered: GameData = {
   levelCaps,
 };
 
-export const leafgreen: GameData = { ...firered, id: "leafgreen", name: "LeafGreen" };
+export const leafgreen: GameData = {
+  ...firered,
+  id: "leafgreen",
+  name: "LeafGreen",
+  title: "Pokémon LeafGreen Version",
+};

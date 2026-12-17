@@ -12,6 +12,7 @@ import { alphaSapphireRoutes, routes } from "./routes";
 export const omegaRuby: GameData = {
   id: "omegaruby",
   name: "Omega Ruby",
+  title: "Pokémon Omega Ruby",
   generation: 6,
   // Worldwide release, per Bulbapedia's Pokémon Omega Ruby and Alpha Sapphire page.
   released: "2014-11-21",
@@ -24,6 +25,7 @@ export const alphaSapphire: GameData = {
   ...omegaRuby,
   id: "alphasapphire",
   name: "Alpha Sapphire",
+  title: "Pokémon Alpha Sapphire",
   routes: alphaSapphireRoutes,
   fights: alphaSapphireFights,
 };

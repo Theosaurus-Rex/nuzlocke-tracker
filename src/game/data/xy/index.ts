@@ -12,6 +12,7 @@ import { routes } from "./routes";
 export const x: GameData = {
   id: "x",
   name: "X",
+  title: "Pokémon X",
   generation: 6,
   // Worldwide release, per Bulbapedia's Pokémon X and Y Versions page.
   released: "2013-10-12",
@@ -24,4 +25,5 @@ export const y: GameData = {
   ...x,
   id: "y",
   name: "Y",
+  title: "Pokémon Y",
 };

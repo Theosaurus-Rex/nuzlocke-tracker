@@ -12,6 +12,7 @@ import { routes } from "./routes";
 export const ultraSun: GameData = {
   id: "ultrasun",
   name: "Ultra Sun",
+  title: "Pokémon Ultra Sun",
   generation: 7,
   // Japan release, per Bulbapedia's Pokémon Ultra Sun and Ultra Moon page.
   released: "2017-11-17",
@@ -24,4 +25,5 @@ export const ultraMoon: GameData = {
   ...ultraSun,
   id: "ultramoon",
   name: "Ultra Moon",
+  title: "Pokémon Ultra Moon",
 };

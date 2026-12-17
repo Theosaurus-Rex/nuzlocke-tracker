@@ -12,6 +12,7 @@ import { routes } from "./routes";
 export const heartgold: GameData = {
   id: "heartgold",
   name: "HeartGold",
+  title: "Pokémon HeartGold Version",
   generation: 4,
   // Japan release, per Bulbapedia's Pokémon HeartGold and SoulSilver page.
   released: "2009-09-12",
@@ -20,4 +21,9 @@ export const heartgold: GameData = {
   levelCaps,
 };
 
-export const soulsilver: GameData = { ...heartgold, id: "soulsilver", name: "SoulSilver" };
+export const soulsilver: GameData = {
+  ...heartgold,
+  id: "soulsilver",
+  name: "SoulSilver",
+  title: "Pokémon SoulSilver Version",
+};

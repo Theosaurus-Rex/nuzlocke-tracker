@@ -12,6 +12,7 @@ import { routes } from "./routes";
 export const ruby: GameData = {
   id: "ruby",
   name: "Ruby",
+  title: "Pokémon Ruby Version",
   generation: 3,
   // Japan release, per Bulbapedia's Pokémon Ruby and Sapphire page.
   released: "2002-11-21",
@@ -24,5 +25,6 @@ export const sapphire: GameData = {
   ...ruby,
   id: "sapphire",
   name: "Sapphire",
+  title: "Pokémon Sapphire Version",
   fights: sapphireFights,
 };

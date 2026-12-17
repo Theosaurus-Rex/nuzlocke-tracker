@@ -58,31 +58,21 @@ describe("game search", () => {
   it("matches any word, with prefix matches first", () => {
     expect(ids(searchGames("silver"))).toEqual(["silver", "soulsilver"]);
     expect(ids(searchGames("green"))).toEqual(["leafgreen"]);
-    expect(ids(searchGames("e"))).toEqual([
-      "emerald",
-      "red",
-      "blue",
-      "yellow",
-      "silver",
-      "sapphire",
-      "firered",
-      "leafgreen",
-      "pearl",
-      "heartgold",
-      "soulsilver",
-      "white",
-      "white2",
-      "omegaruby",
-      "alphasapphire",
-      "shield",
-      "shiningpearl",
-      "scarlet",
-      "violet",
-    ]);
+    expect(ids(searchGames("diamond"))).toEqual(["diamond", "brilliantdiamond"]);
   });
 
   it("finds a game by exact name and nothing else", () => {
     expect(findGameByName("  heartgold ")?.id).toBe("heartgold");
     expect(findGameByName("heart")).toBeUndefined();
+  });
+
+  it("finds a game by its full title, accent or not", () => {
+    expect(findGameByName("Pokémon HeartGold Version")?.id).toBe("heartgold");
+    expect(findGameByName("pokemon x")?.id).toBe("x");
+  });
+
+  it("matches a word that only the full title has, after the short-name matches", () => {
+    expect(ids(searchGames("pokemon red"))).toEqual(["red"]);
+    expect(ids(searchGames("version 2"))).toEqual(["black2", "white2"]);
   });
 });
