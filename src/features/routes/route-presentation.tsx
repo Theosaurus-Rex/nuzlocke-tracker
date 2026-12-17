@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { SpeciesSprite } from "@/components/species-sprite";
 import type { StatusChipStatus } from "@/components/status-chip";
 import { Typography } from "@/components/typography";
-import type { RouteRow, RouteRowStatus } from "@/domain/route-rows";
+import type { BonusRow, RouteRow, RouteRowStatus } from "@/domain/route-rows";
 import type { Mon } from "@/domain/types";
 import { speciesDisplayName } from "@/game/pokeapi/resolve";
 import type { Type } from "@/game/types";
@@ -225,4 +225,25 @@ export function searchRouteRows(rows: readonly RouteRow[], search: string): Rout
   if (query === "") return [...rows];
 
   return rows.filter((row) => row.route.name.toLowerCase().includes(query));
+}
+
+export function filterBonusRows(
+  rows: readonly BonusRow[],
+  types: ReadonlySet<Type>,
+  typesOf: (mon: Mon) => readonly Type[] | undefined,
+): BonusRow[] {
+  if (types.size === 0) return [...rows];
+  return rows.filter((row) => typesOf(row.mon)?.some((type) => types.has(type)) === true);
+}
+
+export function searchBonusRows(rows: readonly BonusRow[], search: string): BonusRow[] {
+  const query = search.trim().toLowerCase();
+  if (query === "") return [...rows];
+
+  return rows.filter((row) => row.route.name.toLowerCase().includes(query));
+}
+
+export function chipForBonusMon(mon: Mon): RouteRowChip {
+  if (mon.status === "dead") return { status: "fainted" };
+  return mon.status === "box" ? { status: "boxed" } : { status: "party" };
 }

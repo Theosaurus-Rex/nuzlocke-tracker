@@ -5,7 +5,13 @@ import { useMutation, useQueryClient, type UseMutationResult } from "@tanstack/r
 import { DEFAULT_RULES } from "@/domain/rules";
 import { padMoveset } from "@/domain/moveset";
 import { compareRoutes } from "@/domain/routes";
-import { catchEncounter, killMon, missEncounter, skipEncounter } from "@/domain/transitions";
+import {
+  catchBonus,
+  catchEncounter,
+  killMon,
+  missEncounter,
+  skipEncounter,
+} from "@/domain/transitions";
 import type { Cause, Fight, Gender, Mon, Moveset, Run } from "@/domain/types";
 
 import type { StorageAdapter } from "./adapter";
@@ -375,6 +381,7 @@ function extra(
   return { route, kind: "caught", placement: "box", mon };
 }
 
+const BONUS_SHINY_ROUTE = 0;
 const CUSTOM_ROUTE_NAME = "Headbutt tree by Route 30";
 const CUSTOM_ROUTE_OUTCOME: Outcome = { kind: "missed", species: "heracross" };
 
@@ -481,6 +488,40 @@ export async function loadSampleRun(adapter: StorageAdapter): Promise<Run> {
       routes,
     });
     await resolveEncounter(tx, run.id, custom.id, CUSTOM_ROUTE_OUTCOME, mons);
+
+    const bonusRoute = routes[BONUS_SHINY_ROUTE];
+    if (bonusRoute === undefined) {
+      throw new Error(
+        `Sample run refers to route ${BONUS_SHINY_ROUTE}, which the game does not have.`,
+      );
+    }
+    const bonus = catchBonus({
+      kind: "shiny",
+      runId: run.id,
+      routeId: bonusRoute.id,
+      party: mons,
+      box: mons,
+      monId: crypto.randomUUID(),
+      details: {
+        speciesId: "sentret",
+        levelCaught: 4,
+        level: 6,
+        placement: "box",
+        nickname: "Glint",
+        gender: "female",
+        nature: null,
+        ability: null,
+        heldItem: null,
+        moves: padMoveset(["scratch", "foresight"]),
+        shiny: true,
+      },
+    });
+    mons.push(
+      await tx.mons.put({
+        ...bonus,
+        boxOrder: Math.max(-1, ...mons.map((mon) => mon.boxOrder ?? -1)) + 1,
+      }),
+    );
 
     // Deaths come last so the party slot they free stays a gap while the party is being built.
     for (const { mon, death } of doomed) {

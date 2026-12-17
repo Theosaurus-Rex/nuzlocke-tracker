@@ -42,7 +42,7 @@ describe("loadSampleRun", () => {
     expect(run.name).toBe("Johto Hardcore");
     expect(mons.every((mon) => mon.runId === run.id)).toBe(true);
     expect(mons.filter((mon) => mon.status === "party")).toHaveLength(4);
-    expect(mons.filter((mon) => mon.status === "box")).toHaveLength(35);
+    expect(mons.filter((mon) => mon.status === "box")).toHaveLength(36);
     expect(mons.filter((mon) => mon.status === "dead")).toHaveLength(6);
     expect(await adapter.deaths.getAll()).toHaveLength(6);
   });
@@ -64,8 +64,17 @@ describe("loadSampleRun", () => {
       .sort((a, b) => (a.boxOrder ?? 0) - (b.boxOrder ?? 0));
     expect(boxed.slice(0, 9).map((mon) => mon.nickname)).toEqual(FRAME_5C_NICKNAMES);
     expect(boxed.map((mon) => mon.boxOrder)).toEqual(boxed.map((_, index) => index));
-    expect(boxed.filter((mon) => mon.shiny).map((mon) => mon.nickname)).toEqual(["Tock"]);
-    expect(boxed.filter((mon) => (mon.boxOrder ?? 0) >= 30)).toHaveLength(5);
+    expect(boxed.filter((mon) => mon.shiny).map((mon) => mon.nickname)).toEqual(["Tock", "Glint"]);
+    expect(boxed.filter((mon) => (mon.boxOrder ?? 0) >= 30)).toHaveLength(6);
+  });
+
+  it("saves a bonus shiny against a route with no encounter of its own", async () => {
+    const adapter = await freshAdapter();
+    await loadSampleRun(adapter);
+
+    const bonus = (await adapter.mons.getAll()).filter((mon) => mon.encounterId === null);
+    expect(bonus.map((mon) => [mon.nickname, mon.shiny])).toEqual([["Glint", true]]);
+    expect(bonus[0]?.caughtRouteId).not.toBeNull();
   });
 
   it("links each death to exactly one dead mon", async () => {
@@ -132,7 +141,7 @@ describe("loadSampleRun", () => {
     expect(await adapter.runs.getAll()).toHaveLength(2);
     expect(await adapter.runs.get(first.id)).toEqual(runBefore);
     expect(await adapter.mons.where("runId", first.id)).toEqual(monsBefore);
-    expect(await adapter.mons.where("runId", second.id)).toHaveLength(45);
+    expect(await adapter.mons.where("runId", second.id)).toHaveLength(46);
   });
 
   it("leaves nothing behind when a write fails partway", async () => {
@@ -172,7 +181,7 @@ describe("loadSampleRun on Dexie", () => {
     const party = mons.filter((mon) => mon.status === "party");
     expect(party).toHaveLength(4);
     expect(party.map((mon) => mon.partySlot).sort()).toEqual([0, 2, 3, 4]);
-    expect(mons.filter((mon) => mon.status === "box")).toHaveLength(35);
+    expect(mons.filter((mon) => mon.status === "box")).toHaveLength(36);
     expect(mons.filter((mon) => mon.status === "dead")).toHaveLength(6);
     expect(await adapter.deaths.getAll()).toHaveLength(6);
   });

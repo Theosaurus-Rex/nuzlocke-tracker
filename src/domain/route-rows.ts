@@ -2,6 +2,7 @@
  * Pure helpers building the route table's rows. No I/O, no storage, no React.
  */
 
+import type { BonusKind } from "./transitions";
 import type { Encounter, Mon, Route } from "./types";
 
 export type RouteRowStatus = "not-encountered" | "open" | "caught" | "missed" | "skipped" | "dead";
@@ -61,4 +62,33 @@ export function buildRouteRows(input: {
 
     return { route, encounter, mon, status };
   });
+}
+
+export interface BonusRow {
+  route: Route;
+  mon: Mon;
+  kind: BonusKind;
+}
+
+/**
+ * Catches saved against a route that own no encounter. The kind is not stored, so a shiny mon
+ * reads as a shiny bonus and every other one as a gift.
+ */
+export function buildBonusRows(input: {
+  routes: readonly Route[];
+  mons: readonly Mon[];
+}): BonusRow[] {
+  const routesById = new Map(input.routes.map((route) => [route.id, route]));
+  const rows: BonusRow[] = [];
+
+  for (const mon of input.mons) {
+    if (mon.encounterId !== null || mon.caughtRouteId === null) continue;
+    const route = routesById.get(mon.caughtRouteId);
+    if (route === undefined) continue;
+    rows.push({ route, mon, kind: mon.shiny ? "shiny" : "gift" });
+  }
+
+  return rows.sort(
+    (a, b) => a.route.order - b.route.order || a.mon.createdAt.localeCompare(b.mon.createdAt),
+  );
 }
