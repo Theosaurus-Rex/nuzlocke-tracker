@@ -153,20 +153,21 @@ export interface RouteCounters {
   missed: number;
   fainted: number;
   pending: number;
+  skipped: number;
   covered: number;
   total: number;
 }
 
 /**
- * Tallies rows into four buckets plus the covered/total figure. `skipped` rows count toward
- * neither bucket nor `pending`: a skipped route is resolved, so it counts toward `covered`, but
- * has no chip of its own.
+ * Tallies rows into five buckets plus the covered/total figure. Only `pending` rows are
+ * uncovered, so `missed` and `skipped` both count toward `covered`.
  */
 export function summariseRouteRows(rows: readonly RouteRow[]): RouteCounters {
   let caught = 0;
   let missed = 0;
   let fainted = 0;
   let pending = 0;
+  let skipped = 0;
 
   for (const row of rows) {
     const bucket = routeBucket(row);
@@ -174,23 +175,33 @@ export function summariseRouteRows(rows: readonly RouteRow[]): RouteCounters {
     else if (bucket === "missed") missed += 1;
     else if (bucket === "fainted") fainted += 1;
     else if (bucket === "pending") pending += 1;
+    else skipped += 1;
   }
 
-  return { caught, missed, fainted, pending, covered: rows.length - pending, total: rows.length };
+  return {
+    caught,
+    missed,
+    fainted,
+    pending,
+    skipped,
+    covered: rows.length - pending,
+    total: rows.length,
+  };
 }
 
-export type RouteFilterBucket = Exclude<RouteBucket, "skipped">;
+export type RouteFilterBucket = RouteBucket;
 
 export const ROUTE_FILTER_BUCKETS: readonly RouteFilterBucket[] = [
   "caught",
   "missed",
   "fainted",
   "pending",
+  "skipped",
 ];
 
 /**
- * Empty `buckets` shows every row, `skipped` included. Skipped rows have no chip, so they stay
- * visible once a bucket is on. Selected `types` keep only rows whose mon has one of them.
+ * Empty `buckets` shows every row. Once a bucket is on, only rows in a selected bucket show.
+ * Selected `types` keep only rows whose mon has one of them.
  */
 export function filterRouteRows(
   rows: readonly RouteRow[],
@@ -198,10 +209,7 @@ export function filterRouteRows(
   typesOf: (mon: Mon) => readonly Type[] | undefined,
 ): RouteRow[] {
   return rows.filter((row) => {
-    if (buckets.size > 0) {
-      const bucket = routeBucket(row);
-      if (bucket !== "skipped" && !buckets.has(bucket)) return false;
-    }
+    if (buckets.size > 0 && !buckets.has(routeBucket(row))) return false;
     if (types.size === 0) return true;
     const monTypes = row.mon ? typesOf(row.mon) : undefined;
     return monTypes?.some((type) => types.has(type)) === true;

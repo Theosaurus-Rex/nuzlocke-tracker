@@ -11,4 +11,5 @@ export const COUNTER_CHIPS: readonly {
   { bucket: "missed", status: "missed", label: "missed" },
   { bucket: "fainted", status: "fainted", label: "fainted" },
   { bucket: "pending", status: "pending", label: "pending" },
+  { bucket: "skipped", status: "clause", label: "skipped" },
 ];

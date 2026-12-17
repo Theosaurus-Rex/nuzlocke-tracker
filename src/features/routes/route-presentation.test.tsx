@@ -113,7 +113,32 @@ describe("routeBucket and summariseRouteRows", () => {
 
     const summary = summariseRouteRows(rows);
 
-    expect(summary).toEqual({ caught: 2, missed: 1, fainted: 1, pending: 2, covered: 5, total: 7 });
+    expect(summary).toEqual({
+      caught: 2,
+      missed: 1,
+      fainted: 1,
+      pending: 2,
+      skipped: 1,
+      covered: 5,
+      total: 7,
+    });
+  });
+});
+
+describe("missed and skipped counters", () => {
+  const rows = [
+    makeRow({ route: makeRoute({ id: "r1" }), status: "missed" }),
+    makeRow({ route: makeRoute({ id: "r2" }), status: "skipped" }),
+    makeRow({ route: makeRoute({ id: "r3" }), status: "not-encountered", blocked: true }),
+    makeRow({ route: makeRoute({ id: "r4" }), status: "open" }),
+  ];
+
+  it("keeps a missed route out of pending and counts blocked routes as skipped", () => {
+    expect(summariseRouteRows(rows)).toMatchObject({ missed: 1, skipped: 2, pending: 1 });
+  });
+
+  it("counts skipped and missed as covered, so covered and total are unchanged", () => {
+    expect(summariseRouteRows(rows)).toMatchObject({ covered: 3, total: 4 });
   });
 });
 
@@ -136,24 +161,44 @@ describe("filterRouteRows", () => {
     ).toHaveLength(5);
   });
 
-  it("keeps only rows in an active bucket, plus skipped rows regardless", () => {
+  it("keeps only rows in an active bucket and hides skipped rows", () => {
     const filtered = filterRouteRows(
       rows,
       { buckets: new Set(["caught"]), types: noTypes },
       unknownTypes,
     );
 
-    expect(ids(filtered)).toEqual(["r1", "r5"]);
+    expect(ids(filtered)).toEqual(["r1"]);
   });
 
-  it("keeps skipped rows reachable even when every other bucket is filtered out", () => {
+  it("shows only skipped rows when skipped alone is selected", () => {
     const filtered = filterRouteRows(
       rows,
-      { buckets: new Set(["missed"]), types: noTypes },
+      { buckets: new Set(["skipped"]), types: noTypes },
+      unknownTypes,
+    );
+
+    expect(ids(filtered)).toEqual(["r5"]);
+  });
+
+  it("shows skipped rows alongside another selected bucket", () => {
+    const filtered = filterRouteRows(
+      rows,
+      { buckets: new Set(["missed", "skipped"]), types: noTypes },
       unknownTypes,
     );
 
     expect(ids(filtered)).toEqual(["r2", "r5"]);
+  });
+
+  it("does not show a missed row under the pending filter", () => {
+    const filtered = filterRouteRows(
+      rows,
+      { buckets: new Set(["pending"]), types: noTypes },
+      unknownTypes,
+    );
+
+    expect(ids(filtered)).toEqual(["r4"]);
   });
 
   describe("by type", () => {
