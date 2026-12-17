@@ -10,7 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { firered } from "@/game/data/frlg";
-import { buildRouteRows } from "@/domain/route-rows";
+import { buildRouteRows, type RouteRow } from "@/domain/route-rows";
 import type { Encounter, Mon, Route } from "@/domain/types";
 import type { GameData } from "@/game/types";
 import { makeEncounter, makeMon, makeRoute } from "@/test/factories";
@@ -28,6 +28,7 @@ function renderTable(input: {
   onLogEncounter?: (route: Route) => void;
   onEditMon?: (route: Route, mon: Mon) => void;
   onResetEncounter?: (row: ReturnType<typeof buildRouteRows>[number]) => void;
+  onViewRow?: (row: ReturnType<typeof buildRouteRows>[number]) => void;
 }) {
   const rows = buildRouteRows({
     routes: input.routes,
@@ -49,6 +50,7 @@ function renderTable(input: {
         onLogEncounter={input.onLogEncounter ?? vi.fn()}
         onEditMon={input.onEditMon ?? vi.fn()}
         onResetEncounter={input.onResetEncounter ?? vi.fn()}
+        onViewRow={input.onViewRow ?? vi.fn()}
       />
     </QueryClientProvider>,
   );
@@ -445,20 +447,46 @@ describe("RouteTable", () => {
   it.each([
     ["missed" as const, [makeEncounter({ routeId: "route-1", status: "missed" })], []],
     ["skipped" as const, [makeEncounter({ routeId: "route-1", status: "skipped" })], []],
-  ])("does nothing when a %s row is clicked", async (_status, encounters, mons) => {
+  ])("opens the view of a %s row by its name button", async (_status, encounters, mons) => {
     const route = makeRoute({ id: "route-1", name: "Route 1" });
+    const onViewRow = vi.fn<(row: RouteRow) => void>();
     const onEditMon = vi.fn();
-    const onLogEncounter = vi.fn();
 
-    renderTable({ routes: [route], encounters, mons, onEditMon, onLogEncounter });
+    renderTable({ routes: [route], encounters, mons, onViewRow, onEditMon });
 
-    expect(screen.queryByRole("button", { name: "Open Route 1" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Log Route 1" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Open Route 1" }));
+
+    expect(onViewRow).toHaveBeenCalledTimes(1);
+    expect(onViewRow.mock.calls[0]![0].route).toEqual(route);
+    expect(onEditMon).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["missed" as const, [makeEncounter({ routeId: "route-1", status: "missed" })], []],
+    ["skipped" as const, [makeEncounter({ routeId: "route-1", status: "skipped" })], []],
+  ])("opens the view of a %s row by tapping anywhere on it", async (_status, encounters, mons) => {
+    const route = makeRoute({ id: "route-1", name: "Route 1" });
+    const onViewRow = vi.fn<(row: RouteRow) => void>();
+
+    renderTable({ routes: [route], encounters, mons, onViewRow });
 
     await userEvent.click(screen.getAllByRole("row")[1]!);
 
-    expect(onEditMon).not.toHaveBeenCalled();
-    expect(onLogEncounter).not.toHaveBeenCalled();
+    expect(onViewRow).toHaveBeenCalledTimes(1);
+  });
+
+  it("clicking Reset on a missed row resets and does not open the view", async () => {
+    const route = makeRoute({ id: "route-1", name: "Route 1" });
+    const encounters = [makeEncounter({ routeId: "route-1", status: "missed" })];
+    const onViewRow = vi.fn<(row: RouteRow) => void>();
+    const onResetEncounter = vi.fn();
+
+    renderTable({ routes: [route], encounters, mons: [], onViewRow, onResetEncounter });
+
+    await userEvent.click(screen.getByRole("button", { name: "Reset Route 1" }));
+
+    expect(onResetEncounter).toHaveBeenCalledTimes(1);
+    expect(onViewRow).not.toHaveBeenCalled();
   });
 
   it("clicking Reset calls onResetEncounter and not onEditMon", async () => {

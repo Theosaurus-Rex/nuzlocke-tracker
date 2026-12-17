@@ -128,18 +128,19 @@ export function canLogEncounter(row: RouteRow): boolean {
   return row.status === "not-encountered" && row.blocked !== true;
 }
 
-export type RowTapAction = { kind: "edit"; mon: Mon } | { kind: "log" } | { kind: "none" };
+export type RowTapAction =
+  { kind: "edit"; mon: Mon } | { kind: "log" } | { kind: "view" } | { kind: "none" };
 
-/**
- * What tapping a route row does. Missed and skipped rows have no detail view yet (PER-60), so
- * they fall through to "none".
- */
+/** What tapping a route row does. */
 export function rowTapAction(row: RouteRow): RowTapAction {
   if ((row.status === "caught" || row.status === "dead") && row.mon !== null) {
     return { kind: "edit", mon: row.mon };
   }
   if (canLogEncounter(row)) {
     return { kind: "log" };
+  }
+  if ((row.status === "missed" || row.status === "skipped") && row.encounter !== null) {
+    return { kind: "view" };
   }
   return { kind: "none" };
 }

@@ -92,6 +92,7 @@ export interface RouteTableProps {
   onLogEncounter: (route: Route) => void;
   onEditMon: (route: Route, mon: Mon) => void;
   onResetEncounter: (row: RouteRow) => void;
+  onViewRow: (row: RouteRow) => void;
 }
 
 export function RouteTable({
@@ -104,11 +105,13 @@ export function RouteTable({
   onLogEncounter,
   onEditMon,
   onResetEncounter,
+  onViewRow,
 }: RouteTableProps) {
   function handleRowTap(routeRow: RouteRow): void {
     const action = rowTapAction(routeRow);
     if (action.kind === "edit") onEditMon(routeRow.route, action.mon);
     else if (action.kind === "log") onLogEncounter(routeRow.route);
+    else if (action.kind === "view") onViewRow(routeRow);
   }
 
   const columns = [
@@ -133,9 +136,9 @@ export function RouteTable({
             ) : (
               <Pressable
                 aria-label={
-                  action.kind === "edit"
-                    ? `Open ${routeRow.route.name}`
-                    : `Log ${routeRow.route.name}`
+                  action.kind === "log"
+                    ? `Log ${routeRow.route.name}`
+                    : `Open ${routeRow.route.name}`
                 }
                 onClick={(event) => {
                   event.stopPropagation();

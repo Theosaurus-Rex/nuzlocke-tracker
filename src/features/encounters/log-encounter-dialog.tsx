@@ -25,6 +25,7 @@ import { useRunFields, useRunGame } from "@/storage/queries";
 import { cn } from "@/lib/utils";
 
 import { EncounterDialogHeader } from "./encounter-dialog-header";
+import { MissReasonField } from "./miss-reason-field";
 import { monTitle } from "./mon-title";
 import { GenderField, MonTrailingFields, NicknameField, ShinyField } from "./mon-fields";
 import { PlacementField } from "./placement-field";
@@ -39,11 +40,6 @@ const OUTCOMES: { value: Outcome; label: string }[] = [
   { value: "caught", label: "Caught" },
   { value: "missed", label: "Missed" },
   { value: "skipped", label: "Skipped" },
-];
-
-const MISS_REASONS: { value: MissReason; label: string }[] = [
-  { value: "fainted", label: "Knocked out" },
-  { value: "fled", label: "Fled" },
 ];
 
 function DupeNotice({ mon }: { mon: Mon }): ReactNode {
@@ -359,28 +355,11 @@ function LogEncounterForm({
         </div>
 
         {outcome === "missed" && (
-          <div>
-            <Typography
-              as="span"
-              variant="eyebrow"
-              id="log-encounter-miss-reason"
-              className="mb-1 block"
-            >
-              What happened
-            </Typography>
-            <ToggleGroup
-              variant="segmented"
-              aria-labelledby="log-encounter-miss-reason"
-              value={missReason}
-              onValueChange={setMissReason}
-            >
-              {MISS_REASONS.map((option) => (
-                <ToggleGroupItem key={option.value} value={option.value}>
-                  {option.label}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-          </div>
+          <MissReasonField
+            id="log-encounter-miss-reason"
+            value={missReason}
+            onChange={setMissReason}
+          />
         )}
 
         {outcome !== "caught" ? (
