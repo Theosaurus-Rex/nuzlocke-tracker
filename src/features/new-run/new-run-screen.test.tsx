@@ -12,10 +12,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createMemoryRouter, RouterProvider, useParams } from "react-router";
 
 import { DEFAULT_RULES } from "@/domain/rules";
+import { SCHEMA_VERSION } from "@/domain/schema";
 import type { Rules } from "@/domain/types";
 import type { StorageAdapter } from "@/storage/adapter";
 import { createMemoryAdapter } from "@/storage/memory-adapter";
 import { StorageProvider } from "@/storage/storage-context";
+import { makeRunDraft } from "@/test/factories";
 import { overrideGame } from "@/test/override-game";
 
 import { NewRunScreen } from "./new-run-screen";
@@ -477,5 +479,56 @@ describe("NewRunScreen shiny clause by game", () => {
     renderScreen(createMemoryAdapter());
 
     expect(screen.getByLabelText("Shiny clause")).toBeInTheDocument();
+  });
+
+  describe("importing a backup", () => {
+    function backupFile(content: unknown): File {
+      return new File([JSON.stringify(content)], "backup.json", { type: "application/json" });
+    }
+
+    async function upload(file: File): Promise<void> {
+      await userEvent.upload(screen.getByLabelText("Backup file"), file);
+    }
+
+    it("imports a valid backup and lands on the run list", async () => {
+      const adapter = createMemoryAdapter();
+      const { router } = renderScreen(adapter);
+
+      await upload(
+        backupFile({
+          schemaVersion: SCHEMA_VERSION,
+          exportedAt: "2026-01-01T00:00:00.000Z",
+          runs: [
+            {
+              id: "incoming-run",
+              createdAt: "2026-01-01T00:00:00.000Z",
+              updatedAt: "2026-01-01T00:00:00.000Z",
+              ...makeRunDraft({ name: "Incoming Run" }),
+            },
+          ],
+          routes: [],
+          encounters: [],
+          mons: [],
+          deaths: [],
+          fights: [],
+        }),
+      );
+
+      expect(await screen.findByText(/Preview: backup\.json/)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Import" }));
+
+      expect(await screen.findByText("Run list")).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe("/");
+      expect(await adapter.runs.get("incoming-run")).toBeDefined();
+    });
+
+    it("shows the same error as settings for an invalid file and stays put", async () => {
+      const { router } = renderScreen(createMemoryAdapter());
+
+      await upload(backupFile({ schemaVersion: SCHEMA_VERSION, exportedAt: "x" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(/could not be imported/i);
+      expect(router.state.location.pathname).toBe("/runs/new");
+    });
   });
 });

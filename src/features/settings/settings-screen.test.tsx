@@ -157,6 +157,43 @@ describe("SettingsScreen — import", () => {
     );
     expect(confirmButton).toBeEnabled();
   });
+
+  it("erases existing runs when a replace import is confirmed", async () => {
+    const adapter = createMemoryAdapter();
+    await adapter.init();
+    const existing = await adapter.runs.put(makeRunDraft());
+    renderScreen(adapter);
+
+    await uploadFile(
+      jsonFile({
+        schemaVersion: SCHEMA_VERSION,
+        exportedAt: "2026-01-01T00:00:00.000Z",
+        runs: [
+          {
+            id: "incoming-run",
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: "2026-01-01T00:00:00.000Z",
+            ...makeRunDraft({ name: "Incoming Run" }),
+          },
+        ],
+        routes: [],
+        encounters: [],
+        mons: [],
+        deaths: [],
+        fights: [],
+      }),
+    );
+    await screen.findByText(/Preview: backup\.json/);
+    await userEvent.click(screen.getByRole("radio", { name: /Replace/ }));
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: /permanently erase all current data/i }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Erase and import" }));
+
+    await screen.findByText(/Import complete \(replace\)/);
+    expect(await adapter.runs.get("incoming-run")).toBeDefined();
+    expect(await adapter.runs.get(existing.id)).toBeUndefined();
+  });
 });
 
 describe("SettingsScreen — developer section", () => {

@@ -9,6 +9,7 @@ import { Link, useNavigate } from "react-router";
 
 import { CHIP_SHAPE } from "@/components/chip";
 import { ComboboxField } from "@/features/encounters/combobox-field";
+import { ImportBackup } from "@/features/settings/import-backup";
 import { ScreenHeader } from "@/components/screen-header";
 import { SquareCheckbox } from "@/components/square-checkbox";
 import { Typography } from "@/components/typography";
@@ -155,175 +156,187 @@ export function NewRunScreen(): ReactNode {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex min-h-screen flex-col">
-      <ScreenHeader
-        title="New run"
-        actions={
-          <div className="flex items-center gap-2">
-            {hasRuns && (
-              <Link to="/" className={buttonVariants({ variant: "outline", size: "header" })}>
-                Cancel
-              </Link>
-            )}
-            <Button type="submit" size="header" disabled={createRun.isPending}>
-              {createRun.isPending ? "Starting…" : "Start run"}
-            </Button>
-          </div>
-        }
-      />
-
-      {createRun.isError && (
-        <Typography role="alert" variant="body" tone="alert" className="px-4 pt-3">
-          Could not create the run:{" "}
-          {createRun.error instanceof Error ? createRun.error.message : "Unknown error"}. Nothing
-          was saved.
-        </Typography>
-      )}
-
-      <div className="grid flex-1 grid-cols-1 md:grid-cols-2 md:divide-x-[1.5px] md:divide-border">
-        <div className="space-y-4 p-4">
-          <div>
-            <Typography as="label" htmlFor="run-name" variant="eyebrow" className="mb-1 block">
-              Run name
-            </Typography>
-            <input
-              id="run-name"
-              type="text"
-              value={name}
-              onChange={handleNameChange}
-              aria-invalid={nameIsInvalid}
-              aria-describedby={nameIsInvalid ? "run-name-error" : undefined}
-              className="h-9 w-full border-[1.5px] border-border bg-background px-2.5 text-sm"
-            />
-            {nameIsInvalid && (
-              <Typography id="run-name-error" variant="body" tone="alert" className="mt-1">
-                Name is required.
-              </Typography>
-            )}
-          </div>
-
-          <div>
-            <Typography as="label" htmlFor="run-game" variant="eyebrow" className="mb-1 block">
-              Game
-            </Typography>
-            <ComboboxField
-              id="run-game"
-              value={game}
-              onChange={handleGameChange}
-              search={searchGameItems}
-              resolve={resolveGame}
-              displayName={gameName}
-              showAllOnEmpty
-              placeholder="Type to find a game"
-              aria-invalid={gameIsInvalid}
-              aria-describedby={gameIsInvalid ? "run-game-error" : undefined}
-              inputClassName="h-9 rounded-none border-border bg-background"
-            />
-            {gameIsInvalid && (
-              <Typography id="run-game-error" variant="body" tone="alert" className="mt-1">
-                Pick a game from the list.
-              </Typography>
-            )}
-          </div>
-
-          <fieldset className="space-y-2">
-            <Typography as="legend" variant="eyebrow" className="mb-1 block">
-              Randomiser
-            </Typography>
-
+    <div className="flex min-h-screen flex-col">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-1 flex-col">
+        <ScreenHeader
+          title="New run"
+          actions={
             <div className="flex items-center gap-2">
-              <SquareCheckbox
-                id="rule-randomiser-enabled"
-                checked={rules.randomiser.enabled}
-                onChange={handleRandomiserMasterToggle}
-              />
-              <Typography as="label" htmlFor="rule-randomiser-enabled" variant="strong">
-                This is a randomiser run
-              </Typography>
+              {hasRuns && (
+                <Link to="/" className={buttonVariants({ variant: "outline", size: "header" })}>
+                  Cancel
+                </Link>
+              )}
+              <Button type="submit" size="header" disabled={createRun.isPending}>
+                {createRun.isPending ? "Starting…" : "Start run"}
+              </Button>
             </div>
+          }
+        />
 
-            <div className="flex flex-wrap gap-2">
-              {RANDOMISER_SUB_FIELDS.map((key) => {
-                const id = `rule-randomiser-${key}`;
-                const checked = rules.randomiser[key];
-                const disabled = !rules.randomiser.enabled;
-                return (
-                  <label
-                    key={key}
-                    htmlFor={id}
-                    className={cn(
-                      CHIP_SHAPE,
-                      "cursor-pointer",
-                      checked ? "bg-flag text-foreground" : "bg-background text-foreground",
-                      disabled && "cursor-not-allowed opacity-50",
-                    )}
-                  >
-                    <input
-                      id={id}
-                      type="checkbox"
-                      checked={checked}
-                      disabled={disabled}
-                      aria-label={RANDOMISER_SUB_LABELS[key]}
-                      onChange={() => {
-                        handleRandomiserSubToggle(key);
-                      }}
-                      className="sr-only"
-                    />
-                    {RANDOMISER_SUB_CHIP_LABELS[key]}
-                  </label>
-                );
-              })}
-            </div>
-
-            <Typography variant="caption" tone="muted">
-              These record what kind of run this is, for your own reference — none of them change
-              what the app shows you.
-            </Typography>
-          </fieldset>
-
-          <div>
-            <Typography
-              as="label"
-              htmlFor="rule-custom-clause"
-              variant="eyebrow"
-              className="mb-1 block"
-            >
-              Custom clause (optional)
-            </Typography>
-            <textarea
-              id="rule-custom-clause"
-              value={customClauseText}
-              onChange={handleCustomClauseChange}
-              rows={2}
-              placeholder="+ Add your own clause"
-              className="w-full border-[1.5px] border-dashed border-placeholder bg-background px-2.5 py-1.5 text-sm placeholder:text-muted-foreground"
-            />
-          </div>
-        </div>
-
-        <fieldset className="space-y-2 p-4">
-          <Typography as="legend" variant="eyebrow" className="mb-1 block">
-            Rules
+        {createRun.isError && (
+          <Typography role="alert" variant="body" tone="alert" className="px-4 pt-3">
+            Could not create the run:{" "}
+            {createRun.error instanceof Error ? createRun.error.message : "Unknown error"}. Nothing
+            was saved.
           </Typography>
-          {CLAUSE_FIELDS.filter((key) => key !== "shinyClause" || hasShinies).map((key) => {
-            const id = `rule-${key}`;
-            return (
-              <div key={key} className="flex items-center gap-2">
+        )}
+
+        <div className="grid flex-1 grid-cols-1 md:grid-cols-2 md:divide-x-[1.5px] md:divide-border">
+          <div className="space-y-4 p-4">
+            <div>
+              <Typography as="label" htmlFor="run-name" variant="eyebrow" className="mb-1 block">
+                Run name
+              </Typography>
+              <input
+                id="run-name"
+                type="text"
+                value={name}
+                onChange={handleNameChange}
+                aria-invalid={nameIsInvalid}
+                aria-describedby={nameIsInvalid ? "run-name-error" : undefined}
+                className="h-9 w-full border-[1.5px] border-border bg-background px-2.5 text-sm"
+              />
+              {nameIsInvalid && (
+                <Typography id="run-name-error" variant="body" tone="alert" className="mt-1">
+                  Name is required.
+                </Typography>
+              )}
+            </div>
+
+            <div>
+              <Typography as="label" htmlFor="run-game" variant="eyebrow" className="mb-1 block">
+                Game
+              </Typography>
+              <ComboboxField
+                id="run-game"
+                value={game}
+                onChange={handleGameChange}
+                search={searchGameItems}
+                resolve={resolveGame}
+                displayName={gameName}
+                showAllOnEmpty
+                placeholder="Type to find a game"
+                aria-invalid={gameIsInvalid}
+                aria-describedby={gameIsInvalid ? "run-game-error" : undefined}
+                inputClassName="h-9 rounded-none border-border bg-background"
+              />
+              {gameIsInvalid && (
+                <Typography id="run-game-error" variant="body" tone="alert" className="mt-1">
+                  Pick a game from the list.
+                </Typography>
+              )}
+            </div>
+
+            <fieldset className="space-y-2">
+              <Typography as="legend" variant="eyebrow" className="mb-1 block">
+                Randomiser
+              </Typography>
+
+              <div className="flex items-center gap-2">
                 <SquareCheckbox
-                  id={id}
-                  checked={rules[key]}
-                  onChange={() => {
-                    handleClauseToggle(key);
-                  }}
+                  id="rule-randomiser-enabled"
+                  checked={rules.randomiser.enabled}
+                  onChange={handleRandomiserMasterToggle}
                 />
-                <Typography as="label" htmlFor={id} variant="body">
-                  {CLAUSE_LABELS[key]}
+                <Typography as="label" htmlFor="rule-randomiser-enabled" variant="strong">
+                  This is a randomiser run
                 </Typography>
               </div>
-            );
-          })}
-        </fieldset>
-      </div>
-    </form>
+
+              <div className="flex flex-wrap gap-2">
+                {RANDOMISER_SUB_FIELDS.map((key) => {
+                  const id = `rule-randomiser-${key}`;
+                  const checked = rules.randomiser[key];
+                  const disabled = !rules.randomiser.enabled;
+                  return (
+                    <label
+                      key={key}
+                      htmlFor={id}
+                      className={cn(
+                        CHIP_SHAPE,
+                        "cursor-pointer",
+                        checked ? "bg-flag text-foreground" : "bg-background text-foreground",
+                        disabled && "cursor-not-allowed opacity-50",
+                      )}
+                    >
+                      <input
+                        id={id}
+                        type="checkbox"
+                        checked={checked}
+                        disabled={disabled}
+                        aria-label={RANDOMISER_SUB_LABELS[key]}
+                        onChange={() => {
+                          handleRandomiserSubToggle(key);
+                        }}
+                        className="sr-only"
+                      />
+                      {RANDOMISER_SUB_CHIP_LABELS[key]}
+                    </label>
+                  );
+                })}
+              </div>
+
+              <Typography variant="caption" tone="muted">
+                These record what kind of run this is, for your own reference — none of them change
+                what the app shows you.
+              </Typography>
+            </fieldset>
+
+            <div>
+              <Typography
+                as="label"
+                htmlFor="rule-custom-clause"
+                variant="eyebrow"
+                className="mb-1 block"
+              >
+                Custom clause (optional)
+              </Typography>
+              <textarea
+                id="rule-custom-clause"
+                value={customClauseText}
+                onChange={handleCustomClauseChange}
+                rows={2}
+                placeholder="+ Add your own clause"
+                className="w-full border-[1.5px] border-dashed border-placeholder bg-background px-2.5 py-1.5 text-sm placeholder:text-muted-foreground"
+              />
+            </div>
+          </div>
+
+          <fieldset className="space-y-2 p-4">
+            <Typography as="legend" variant="eyebrow" className="mb-1 block">
+              Rules
+            </Typography>
+            {CLAUSE_FIELDS.filter((key) => key !== "shinyClause" || hasShinies).map((key) => {
+              const id = `rule-${key}`;
+              return (
+                <div key={key} className="flex items-center gap-2">
+                  <SquareCheckbox
+                    id={id}
+                    checked={rules[key]}
+                    onChange={() => {
+                      handleClauseToggle(key);
+                    }}
+                  />
+                  <Typography as="label" htmlFor={id} variant="body">
+                    {CLAUSE_LABELS[key]}
+                  </Typography>
+                </div>
+              );
+            })}
+          </fieldset>
+        </div>
+      </form>
+      <section className="space-y-3 border-t-[1.5px] border-border p-4">
+        <Typography variant="body" tone="muted">
+          Have a backup? Import it
+        </Typography>
+        <ImportBackup
+          onImported={() => {
+            void navigate("/");
+          }}
+        />
+      </section>
+    </div>
   );
 }
