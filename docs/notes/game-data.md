@@ -718,7 +718,7 @@ HeartGold and SoulSilver:
 - Not flagged because of wild encounters: new-bark-town, violet-city (fishing), cliff-edge-gate
   (surf, https://www.serebii.net/pokearth/johto/cliffedgegate.shtml), bell-tower (Rattata and
   Gastly), pewter-city (headbutt), cinnabar-island, celadon-city and the rest.
-- indigo-plateau has nothing obtainable, so neither tag fits.
+- indigo-plateau has nothing obtainable in HGSS (Bulbapedia lists only Gen I fishing and a Gen VII trade, and pret/pokeheartgold has no wild table for it), so it was dropped from the route list.
 
 FireRed and LeafGreen (from the research notes, which checked each route against Serebii and
 PokeAPI):

@@ -133,3 +133,15 @@ describe("heartgold only-routes", () => {
     expect(heartgold.routes.find((r) => r.id === "new-bark-town")?.only).toBeUndefined();
   });
 });
+
+describe("heartgold route names", () => {
+  test("Kanto cities are spelled correctly while their ids keep the old spelling", () => {
+    const names = new Map(heartgold.routes.map((r) => [r.id, r.name]));
+    expect(names.get("vermillion-city")).toBe("Vermilion City");
+    expect(names.get("fuschia-city")).toBe("Fuchsia City");
+  });
+
+  test("Indigo Plateau, where nothing can be caught, is not a route", () => {
+    expect(heartgold.routes.map((r) => r.id)).not.toContain("indigo-plateau");
+  });
+});
