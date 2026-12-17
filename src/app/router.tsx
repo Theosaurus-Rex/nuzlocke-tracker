@@ -1,7 +1,6 @@
 /**
  * `appRoutes` is separate from `router` so tests build a `createMemoryRouter` from the same
- * route objects. `createBrowserRouter` assumes a real origin. Swap in `createHashRouter` if
- * Capacitor's `file://` origin ever needs it.
+ * route objects. `createBrowserRouter` assumes a real origin.
  */
 
 import { createBrowserRouter, type RouteObject } from "react-router";

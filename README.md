@@ -41,6 +41,9 @@ What it covers today:
 |---|---|
 | Node | 22.18 or newer (built on 24) |
 | pnpm | 9.15.9 — pinned in `packageManager` |
+| Xcode | Current release, with an iOS simulator runtime. Only for the iOS app |
+| JDK | 21. Only for the Android app. Android Studio's bundled JDK is 17, so install 21 separately (`brew install openjdk@21`) and set `JAVA_HOME` |
+| Android Studio | Current release, with an SDK and an emulator image. Only for the Android app |
 
 pnpm is pinned, so let corepack pick the right version rather than relying on a global install:
 
@@ -107,6 +110,8 @@ One-time setup for the existing site:
 | `pnpm test:coverage` | Vitest with v8 coverage |
 | `pnpm test:e2e` | Playwright browser tests on a production build |
 | `pnpm test:e2e:ui` | Playwright in its interactive UI mode |
+| `pnpm cap:sync` | `pnpm build`, then copy the build into the `ios/` and `android/` projects |
+| `pnpm cap:ios` / `pnpm cap:android` | Open the native project in Xcode / Android Studio |
 
 **The gate before any commit:**
 
@@ -116,6 +121,16 @@ pnpm lint && pnpm typecheck && pnpm format:check && pnpm test && pnpm build && p
 ```
 
 Every commit in the history passes the whole gate.
+
+### Running the native apps
+
+The iOS and Android apps are Capacitor shells around the same web build. Run `pnpm cap:sync`
+after any web change, then `pnpm cap:ios` or `pnpm cap:android` and press Run in the IDE with a
+simulator or emulator selected. From the command line, build the iOS app with
+`xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build`,
+and the Android app with `./gradlew assembleDebug` inside `android/` using JDK 21.
+
+Runs are still stored by Dexie, inside the web view. Native SQLite is not wired in yet.
 
 ---
 
@@ -133,6 +148,7 @@ src/
   components/ui/ shadcn primitives
   lib/           small helpers: the shared query client, class names, gender symbols
   test/          shared test factories, PokéAPI fixtures and render helpers
+ios/, android/   Capacitor native projects, generated and then committed
 e2e/             Playwright specs, plus the shared fixtures in e2e/support/
 scripts/         one-shot generators and tooling (not run by the build)
 docs/            design specs, the visual direction, the wireframes and longer notes

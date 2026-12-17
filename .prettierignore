@@ -12,3 +12,7 @@ pnpm-lock.yaml
 # A bundled canvas export, not hand-authored source. Reformatting it produces
 # a multi-megabyte diff for no content change and risks corrupting the bundle.
 docs/wireframes/hifi/nuzlocke-tracker-wireframes.html
+
+# Native projects are generated and formatted by their own tools.
+ios
+android

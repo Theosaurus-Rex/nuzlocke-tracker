@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Nuzlocke Tracker</string>
+    <string name="title_activity_main">Nuzlocke Tracker</string>
+    <string name="package_name">dev.theoharris.nuzlocketracker</string>
+    <string name="custom_url_scheme">dev.theoharris.nuzlocketracker</string>
+</resources>
