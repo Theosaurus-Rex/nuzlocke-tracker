@@ -116,6 +116,7 @@ export interface RouteCardListProps {
   onLogEncounter: (route: Route) => void;
   onEditMon: (route: Route, mon: Mon) => void;
   onResetEncounter: (row: RouteRow) => void;
+  onViewRow: (row: RouteRow) => void;
 }
 
 export function RouteCardList({
@@ -128,6 +129,7 @@ export function RouteCardList({
   onLogEncounter,
   onEditMon,
   onResetEncounter,
+  onViewRow,
 }: RouteCardListProps): ReactNode {
   return (
     <ul className="m-0 flex list-none flex-col border-[1.5px] border-border bg-card p-0">
@@ -141,6 +143,7 @@ export function RouteCardList({
         function handleRowTap(): void {
           if (action.kind === "edit") onEditMon(row.route, action.mon);
           else if (action.kind === "log") onLogEncounter(row.route);
+          else if (action.kind === "view") onViewRow(row);
         }
 
         return (
@@ -170,7 +173,7 @@ export function RouteCardList({
                 ) : (
                   <Pressable
                     aria-label={
-                      action.kind === "edit" ? `Open ${row.route.name}` : `Log ${row.route.name}`
+                      action.kind === "log" ? `Log ${row.route.name}` : `Open ${row.route.name}`
                     }
                     onClick={(event) => {
                       event.stopPropagation();

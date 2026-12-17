@@ -15,6 +15,10 @@ export const ResetEncounterDialog = lazy(() =>
   import("./reset-encounter-dialog").then((m) => ({ default: m.ResetEncounterDialog })),
 );
 
+export const RouteResultDialog = lazy(() =>
+  import("./route-result-dialog").then((m) => ({ default: m.RouteResultDialog })),
+);
+
 export function DialogLoader({ children }: { children: ReactNode }): ReactNode {
   return (
     <ScreenErrorBoundary>

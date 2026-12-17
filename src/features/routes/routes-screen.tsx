@@ -32,6 +32,7 @@ import {
   EditMonDialog,
   LogEncounterDialog,
   ResetEncounterDialog,
+  RouteResultDialog,
 } from "./lazy-dialogs";
 import { BonusCatches } from "./bonus-catches";
 import { COUNTER_CHIPS } from "./counter-chips";
@@ -114,6 +115,7 @@ export function RoutesScreen(): ReactNode {
   const [bonusMode, setBonusMode] = useState<"shiny-bonus" | "gift" | null>(null);
   const [editTarget, setEditTarget] = useState<{ route: Route; mon: Mon } | null>(null);
   const [resetTarget, setResetTarget] = useState<RouteRow | null>(null);
+  const [viewTarget, setViewTarget] = useState<RouteRow | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [activeFilters, setActiveFilters] = useState<Set<RouteFilterBucket>>(new Set());
   const [search, setSearch] = useState("");
@@ -363,6 +365,7 @@ export function RoutesScreen(): ReactNode {
               onLogEncounter={setLogRoute}
               onEditMon={handleEditMon}
               onResetEncounter={setResetTarget}
+              onViewRow={setViewTarget}
             />
           </div>
           <div className="md:hidden">
@@ -376,6 +379,7 @@ export function RoutesScreen(): ReactNode {
               onLogEncounter={setLogRoute}
               onEditMon={handleEditMon}
               onResetEncounter={setResetTarget}
+              onViewRow={setViewTarget}
             />
           </div>
         </>
@@ -434,6 +438,19 @@ export function RoutesScreen(): ReactNode {
             route={editTarget.route}
             mon={editTarget.mon}
             rules={runQuery.data?.rules ?? DEFAULT_RULES}
+          />
+        </DialogLoader>
+      )}
+
+      {viewTarget && (
+        <DialogLoader>
+          <RouteResultDialog
+            row={viewTarget}
+            onClose={() => setViewTarget(null)}
+            onReset={(row) => {
+              setViewTarget(null);
+              setResetTarget(row);
+            }}
           />
         </DialogLoader>
       )}

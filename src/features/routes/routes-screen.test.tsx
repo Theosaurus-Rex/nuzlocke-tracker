@@ -684,4 +684,51 @@ describe("RoutesScreen", () => {
       ).toHaveAttribute("aria-pressed", "false");
     });
   });
+
+  it("opens a view when a missed row is tapped, and Reset there opens the reset confirmation", async () => {
+    const adapter = createMemoryAdapter();
+    const run = await adapter.runs.put(makeRunDraft());
+    const route = await adapter.routes.put(
+      makeRouteDraft(run.id, { name: "Route 30", order: 100 }),
+    );
+    await adapter.encounters.put(
+      makeEncounterDraft(run.id, route.id, { status: "missed", missReason: "fled" }),
+    );
+
+    renderScreen(adapter, run.id);
+    await findRouteInList("Route 30");
+
+    await userEvent.click(
+      within(routeItem("Route 30")).getByRole("button", { name: "Open Route 30" }),
+    );
+    const view = await screen.findByRole("dialog");
+    expect(within(view).getByRole("button", { name: "Fled" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await userEvent.click(within(view).getByRole("button", { name: "Reset" }));
+
+    expect(await screen.findByText(/Reset Route 30\?/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Fled" })).not.toBeInTheDocument();
+  });
+
+  it("opens only the reset confirmation when Reset on a skipped row is tapped", async () => {
+    const adapter = createMemoryAdapter();
+    const run = await adapter.runs.put(makeRunDraft());
+    const route = await adapter.routes.put(
+      makeRouteDraft(run.id, { name: "Route 30", order: 100 }),
+    );
+    await adapter.encounters.put(makeEncounterDraft(run.id, route.id, { status: "skipped" }));
+
+    renderScreen(adapter, run.id);
+    await findRouteInList("Route 30");
+
+    await userEvent.click(
+      within(routeItem("Route 30")).getByRole("button", { name: "Reset Route 30" }),
+    );
+
+    expect(await screen.findByText(/Reset Route 30\?/)).toBeInTheDocument();
+    expect(screen.queryByText("This route was skipped.")).not.toBeInTheDocument();
+  });
 });
