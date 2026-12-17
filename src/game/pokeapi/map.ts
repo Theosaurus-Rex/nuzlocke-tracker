@@ -8,6 +8,34 @@ import type { IndexEntry, Move, PastMoveValue, PastTypes, Species } from "./mode
 const ITEM_SPRITE_BASE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items";
 const BADGE_SPRITE_BASE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/badges";
 
+const TYPE_ICON_BASE =
+  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-viii/sword-shield/small";
+
+const TYPE_ICON_ID: Record<Exclude<Type, "unknown">, number> = {
+  normal: 1,
+  fighting: 2,
+  flying: 3,
+  poison: 4,
+  ground: 5,
+  rock: 6,
+  bug: 7,
+  ghost: 8,
+  steel: 9,
+  fire: 10,
+  water: 11,
+  grass: 12,
+  electric: 13,
+  psychic: 14,
+  ice: 15,
+  dragon: 16,
+  dark: 17,
+  fairy: 18,
+};
+
+export function typeIconUrl(type: Exclude<Type, "unknown">): string {
+  return `${TYPE_ICON_BASE}/${TYPE_ICON_ID[type]}.png`;
+}
+
 export function badgeSpriteUrl(sprite: number): string {
   return `${BADGE_SPRITE_BASE}/${sprite}.png`;
 }
