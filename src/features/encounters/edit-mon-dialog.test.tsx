@@ -801,3 +801,36 @@ describe("EditMonDialog placement", () => {
     expect(screen.queryByText("Placement")).not.toBeInTheDocument();
   });
 });
+
+describe("EditMonDialog move to box", () => {
+  it("moves the mon to the first free slot of the chosen box and leaves others alone", async () => {
+    const user = userEvent.setup();
+    const adapter = createMemoryAdapter();
+    const mon = makeMon({
+      ...FILLED_MON,
+      id: "mover",
+      status: "box",
+      partySlot: null,
+      boxOrder: 0,
+    });
+    await adapter.mons.put(mon);
+    await adapter.mons.put(
+      makeMon({ ...FILLED_MON, id: "other", status: "box", partySlot: null, boxOrder: 1 }),
+    );
+    await renderSettledDialog({ adapter, mon });
+
+    await user.click(await screen.findByLabelText("Move to box"));
+    await user.click(await screen.findByRole("option", { name: "Box 2" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(async () => {
+      expect((await adapter.mons.get("mover"))?.boxOrder).toBe(30);
+    });
+    expect((await adapter.mons.get("other"))?.boxOrder).toBe(1);
+  });
+
+  it("offers no box choice for a party mon", () => {
+    renderDialog({ mon: makeMon({ ...FILLED_MON, status: "party" }) });
+    expect(screen.queryByText("Move to box")).not.toBeInTheDocument();
+  });
+});

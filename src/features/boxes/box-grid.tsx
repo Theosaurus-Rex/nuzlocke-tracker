@@ -20,7 +20,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Typography } from "@/components/typography";
-import { BOX_SIZE, boxLayout, moveBoxedMon } from "@/domain/box-slots";
+import {
+  BOX_SIZE,
+  boxCount,
+  boxLayout,
+  firstFreeSlotInBox,
+  moveBoxedMon,
+} from "@/domain/box-slots";
 import { placeMon, type PlaceTarget } from "@/domain/transitions";
 import type { Mon } from "@/domain/types";
 import { cn } from "@/lib/utils";
@@ -123,17 +129,6 @@ export interface BoxGridProps {
   mons: readonly Mon[];
   party: readonly Mon[];
   onEdit: (monId: string) => void;
-}
-
-function boxCount(slots: Iterable<number>): number {
-  const counts = new Map<number, number>();
-  for (const slot of slots) {
-    const box = Math.floor(slot / BOX_SIZE);
-    counts.set(box, (counts.get(box) ?? 0) + 1);
-  }
-  if (counts.size === 0) return 1;
-  const last = Math.max(...counts.keys());
-  return last + 1 + (counts.get(last) === BOX_SIZE ? 1 : 0);
 }
 
 function BoxButton({ box, current }: { box: number; current: boolean }): ReactNode {
@@ -270,6 +265,24 @@ export function BoxGrid({
   const occupantAt = (target: PlaceTarget): Mon | undefined =>
     target.kind === "party" ? partyBySlot.get(target.slot) : bySlot.get(target.slot);
 
+  const dropTarget = (
+    id: UniqueIdentifier | undefined,
+    monId: UniqueIdentifier,
+  ): PlaceTarget | null => {
+    const direct = parseTarget(id);
+    if (direct !== null) return direct;
+    const box = parseId(id, "box");
+    if (box === null) return null;
+    const here = placeOf(monId);
+    if (here.kind === "box" && Math.floor(here.slot / BOX_SIZE) === box) return null;
+    const slot = firstFreeSlotInBox(
+      everyone.filter((mon) => mon.status === "box"),
+      box,
+      String(monId),
+    );
+    return slot === null ? null : { kind: "box", slot };
+  };
+
   const announcements: Announcements = {
     onDragStart: ({ active }) => {
       hasMoved.current = false;
@@ -293,7 +306,7 @@ export function BoxGrid({
         : `Over Box ${String(box + 1)}. Hold to open it.`;
     },
     onDragEnd: ({ active, over }) => {
-      const target = parseTarget(over?.id);
+      const target = dropTarget(over?.id, active.id);
       if (target === null || over?.id === dropIdOf(placeOf(active.id))) {
         return `${nameOf(active.id)} was not moved.`;
       }
@@ -320,7 +333,7 @@ export function BoxGrid({
   const handleDragEnd = ({ active, over }: DragEndEvent): void => {
     clearHoverTimer();
     setLiftedId(null);
-    const target = parseTarget(over?.id);
+    const target = dropTarget(over?.id, active.id);
     if (target === null || over?.id === dropIdOf(placeOf(active.id))) {
       return;
     }
@@ -353,7 +366,7 @@ export function BoxGrid({
     >
       <div className="flex flex-col gap-4 p-4 md:max-w-3xl">
         <PartyRow bySlot={partyBySlot} onEdit={onEdit} />
-        {count > 1 && <BoxSwitcher count={count} current={current} onChange={setSelected} />}
+        <BoxSwitcher count={count} current={current} onChange={setSelected} />
         <div className="flex items-baseline justify-between">
           <Typography variant="eyebrow">{`Box ${String(current + 1)}`}</Typography>
           <Typography variant="number" tone="muted">

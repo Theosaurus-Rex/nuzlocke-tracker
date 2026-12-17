@@ -91,3 +91,25 @@ export function moveBoxedMon(mons: readonly Mon[], monId: string, toSlot: number
   }
   return moved;
 }
+
+/** Boxes to offer: every box up to the last one in use, plus one spare. */
+export function boxCount(slots: Iterable<number>): number {
+  let last = 0;
+  for (const slot of slots) {
+    last = Math.max(last, Math.floor(slot / BOX_SIZE));
+  }
+  return last + 2;
+}
+
+/** Lowest free slot inside one box, or null when that box is full. */
+export function firstFreeSlotInBox(
+  mons: readonly Mon[],
+  box: number,
+  excludeMonId?: string,
+): number | null {
+  const occupied = new Set(boxLayout(mons.filter((mon) => mon.id !== excludeMonId)).values());
+  for (let slot = box * BOX_SIZE; slot < (box + 1) * BOX_SIZE; slot++) {
+    if (!occupied.has(slot)) return slot;
+  }
+  return null;
+}

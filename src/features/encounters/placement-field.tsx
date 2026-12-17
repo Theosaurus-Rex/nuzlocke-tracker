@@ -57,3 +57,36 @@ export function PlacementField({
     </div>
   );
 }
+
+export interface BoxFieldProps {
+  id: string;
+  value: number;
+  count: number;
+  onChange: (box: number) => void;
+}
+
+export function BoxField({ id, value, count, onChange }: BoxFieldProps): ReactNode {
+  const items = Array.from({ length: count }, (_, box) => ({
+    value: String(box),
+    label: `Box ${String(box + 1)}`,
+  }));
+  return (
+    <div>
+      <Typography as="label" variant="eyebrow" htmlFor={id} className="mb-1 block">
+        Move to box
+      </Typography>
+      <Select items={items} value={String(value)} onValueChange={(next) => onChange(Number(next))}>
+        <SelectTrigger id={id} className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {items.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
