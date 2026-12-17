@@ -6,7 +6,18 @@
 
 import { boxLayout, nextFreeBoxSlot } from "./box-slots";
 import { MAX_MOVES, isMoveset } from "./moveset";
-import type { Cause, Draft, Encounter, Fight, Gender, Mon, Moveset, Death } from "./types";
+import type {
+  Cause,
+  Draft,
+  Encounter,
+  Fight,
+  Gender,
+  Mon,
+  Moveset,
+  Death,
+  Run,
+  RunOutcome,
+} from "./types";
 
 export const MAX_PARTY_SIZE = 6;
 export { MAX_MOVES };
@@ -496,6 +507,40 @@ export function unclearFight({ fight }: { fight: Fight }): Fight {
   }
 
   return { ...fight, status: "pending", clearedAt: null };
+}
+
+export function finishRun({
+  run,
+  outcome,
+  wipedAtFight = null,
+  finishedAt,
+}: {
+  run: Run;
+  outcome: RunOutcome;
+  wipedAtFight?: Fight | null;
+  finishedAt: string;
+}): Run {
+  if (run.status !== "active") {
+    throw new Error(`Cannot finish run ${run.id}: status is '${run.status}', not 'active'.`);
+  }
+  if (wipedAtFight !== null && outcome !== "lost") {
+    throw new Error(
+      `Cannot finish run ${run.id}: only a lost run can name the fight that ended it.`,
+    );
+  }
+  if (wipedAtFight !== null && wipedAtFight.runId !== run.id) {
+    throw new Error(
+      `Cannot finish run ${run.id}: fight ${wipedAtFight.id} belongs to another run.`,
+    );
+  }
+
+  return {
+    ...run,
+    status: "finished",
+    finishedAt,
+    outcome,
+    wipedAtFightId: wipedAtFight?.id ?? null,
+  };
 }
 
 export interface EncounterResetPlan {

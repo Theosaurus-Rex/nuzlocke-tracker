@@ -64,6 +64,7 @@ export function downloadBundle(bundle: ExportBundle, filename?: string): void {
 export type ParseResult = { ok: true; bundle: ExportBundle } | { ok: false; errors: string[] };
 
 const RUN_STATUSES = ["active", "finished"] as const;
+const RUN_OUTCOMES = ["won", "lost"] as const;
 const ENCOUNTER_STATUSES = ["open", "caught", "missed", "skipped"] as const;
 const MON_STATUSES = ["party", "box", "dead"] as const;
 const FIGHT_KINDS = ["gym", "elite_four", "champion", "rival", "boss", "custom"] as const;
@@ -326,11 +327,25 @@ const RUN_FIELDS: RowFields<Omit<Run, "rules">> = {
   game: oneOf(GAME_IDS),
   status: oneOf(RUN_STATUSES),
   finishedAt: nullableStr,
+  outcome: nullableOneOf(RUN_OUTCOMES),
+  wipedAtFightId: nullableStr,
 };
+
+function validateRunOutcome(label: string, row: Record<string, unknown>): string[] {
+  const { status, outcome, wipedAtFightId } = row;
+  if (status === "active" && (outcome !== null || wipedAtFightId !== null)) {
+    return [`${label}: an active run cannot have an "outcome" or "wipedAtFightId".`];
+  }
+  if (wipedAtFightId !== null && wipedAtFightId !== undefined && outcome !== "lost") {
+    return [`${label}: "wipedAtFightId" is only allowed on a lost run.`];
+  }
+  return [];
+}
 
 function validateRuns(rows: unknown[]): TableValidationResult {
   return validateTable("runs", rows, (label, row) => [
     ...checkFields(label, row, RUN_FIELDS),
+    ...validateRunOutcome(label, row),
     ...validateRules(label, row.rules),
   ]);
 }
@@ -452,6 +467,27 @@ function validateMonReferences(table: string, rows: unknown[], monIds: Set<strin
   return errors;
 }
 
+function validateWipedAtFightReferences(runs: unknown[], fights: unknown[]): string[] {
+  const fightRunIds = new Map<string, unknown>();
+  for (const fight of fights) {
+    if (isRecord(fight) && isNonEmptyString(fight.id)) {
+      fightRunIds.set(fight.id, fight.runId);
+    }
+  }
+  const errors: string[] = [];
+  runs.forEach((run, index) => {
+    if (!isRecord(run) || !isNonEmptyString(run.wipedAtFightId)) {
+      return;
+    }
+    if (fightRunIds.get(run.wipedAtFightId) !== run.id) {
+      errors.push(
+        `${rowLabel("runs", index, run)}: "wipedAtFightId" ${JSON.stringify(run.wipedAtFightId)} does not reference a fight of this run.`,
+      );
+    }
+  });
+  return errors;
+}
+
 function validateBundleContents(bundle: ExportBundle): string[] {
   const runsResult = validateRuns(bundle.runs);
   const routesResult = validateRoutes(bundle.routes);
@@ -472,6 +508,7 @@ function validateBundleContents(bundle: ExportBundle): string[] {
     ...validateRunReferences("mons", bundle.mons, runsResult.ids),
     ...validateRunReferences("deaths", bundle.deaths, runsResult.ids),
     ...validateRunReferences("fights", bundle.fights, runsResult.ids),
+    ...validateWipedAtFightReferences(bundle.runs, bundle.fights),
     ...validateMonReferences("encounters", bundle.encounters, monsResult.ids),
     ...validateMonReferences("deaths", bundle.deaths, monsResult.ids),
   ];
@@ -485,12 +522,21 @@ const MIN_READABLE_SCHEMA_VERSION = 4;
 function upgradeV4(bundle: ExportBundle): ExportBundle {
   return {
     ...bundle,
-    schemaVersion: SCHEMA_VERSION,
+    schemaVersion: 5,
     mons: bundle.mons.map((mon) => {
       const moves: unknown = mon.moves;
       const isLegacyList = Array.isArray(moves) && moves.every((move) => typeof move === "string");
       return isLegacyList ? { ...mon, moves: padMoveset(moves) } : mon;
     }),
+  };
+}
+
+/** Version 5 runs had no outcome. A finished one stays finished with no outcome. */
+function upgradeV5(bundle: ExportBundle): ExportBundle {
+  return {
+    ...bundle,
+    schemaVersion: SCHEMA_VERSION,
+    runs: bundle.runs.map((run) => ({ ...run, outcome: null, wipedAtFightId: null })),
   };
 }
 
@@ -546,7 +592,8 @@ export function parseBundle(text: string): ParseResult {
     };
   }
 
-  const bundle = parsed.schemaVersion === 4 ? upgradeV4(parsed) : parsed;
+  const v5 = parsed.schemaVersion === 4 ? upgradeV4(parsed) : parsed;
+  const bundle = v5.schemaVersion === 5 ? upgradeV5(v5) : v5;
 
   const errors = validateBundleContents(bundle);
   if (errors.length > 0) {

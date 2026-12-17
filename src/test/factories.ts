@@ -40,6 +40,8 @@ export function makeRunDraft(overrides: Partial<Draft<Run>> = {}): Draft<Run> {
     status: "active",
     rules: makeRules(),
     finishedAt: null,
+    outcome: null,
+    wipedAtFightId: null,
     ...overrides,
   };
 }

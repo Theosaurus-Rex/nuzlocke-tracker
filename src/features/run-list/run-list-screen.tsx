@@ -13,11 +13,14 @@ import { Surface } from "@/components/surface";
 import { Typography } from "@/components/typography";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { summariseRun } from "@/domain/derive";
-import type { Encounter, Mon, Run, RunStatus } from "@/domain/types";
+import { badgeCount } from "@/domain/fight-list";
+import type { Encounter, Mon, Run, RunOutcome, RunStatus } from "@/domain/types";
 import { GAMES } from "@/game/registry";
 import { cn } from "@/lib/utils";
 import { useDeleteRun } from "@/storage/mutations";
-import { useEncounters, useMons, useRoutes, useRuns } from "@/storage/queries";
+import { useEncounters, useFights, useMons, useRoutes, useRuns } from "@/storage/queries";
+
+import { FinishRunDialog } from "./finish-run-dialog";
 
 const STAT_LABELS = [
   { key: "party", label: "Party" },
@@ -29,6 +32,23 @@ const TABS: readonly { status: RunStatus; label: string }[] = [
   { status: "active", label: "Active" },
   { status: "finished", label: "Finished" },
 ];
+
+function runSubtitle(run: Run, fightName: string | null, badges: number | null): string {
+  const parts: string[] = [GAMES[run.game].name];
+  if (run.rules.randomiser.enabled) {
+    parts.push("randomised");
+  }
+  if (run.outcome === "won") {
+    parts.push("champion");
+  }
+  if (run.outcome === "lost" && fightName !== null) {
+    parts.push(`wiped at ${fightName}`);
+  }
+  if (badges !== null) {
+    parts.push(`${String(badges)} ${badges === 1 ? "badge" : "badges"}`);
+  }
+  return parts.join(" · ");
+}
 
 function DeleteConfirm({
   run,
@@ -91,7 +111,9 @@ function RunCard({ run }: { run: Run }): ReactNode {
   // A third per-card query, for the same reason as the other two: the run's own route count is
   // the only honest denominator, since a run can add custom routes beyond the seeded set.
   const routesQuery = useRoutes(run.id);
+  const fightsQuery = useFights(run.id);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [finishing, setFinishing] = useState<RunOutcome | null>(null);
 
   const loading = encountersQuery.isPending || monsQuery.isPending || routesQuery.isPending;
   const encounters = encountersQuery.data ?? [];
@@ -102,7 +124,9 @@ function RunCard({ run }: { run: Run }): ReactNode {
   const covered = summary?.routesCovered ?? 0;
 
   const actionLabel = run.status === "active" ? "Resume" : "View";
-  const chipStatus = run.status === "active" ? "active" : "complete";
+  const fights = fightsQuery.data;
+  const badges = fights === undefined ? null : badgeCount(fights).earned;
+  const wipedAt = fights?.find((fight) => fight.id === run.wipedAtFightId)?.name ?? null;
 
   return (
     <li className="flex flex-col gap-3 border-[1.5px] border-border bg-card p-4 shadow-block">
@@ -112,11 +136,17 @@ function RunCard({ run }: { run: Run }): ReactNode {
             {run.name}
           </Typography>
           <Typography variant="body" tone="muted">
-            {GAMES[run.game].name}
-            {run.rules.randomiser.enabled ? " · randomised" : ""}
+            {runSubtitle(run, wipedAt, badges)}
           </Typography>
         </div>
-        <StatusChip status={chipStatus} className="shrink-0" />
+        {run.status === "active" && <StatusChip status="active" className="shrink-0" />}
+        {run.outcome === "won" && <StatusChip status="complete" className="shrink-0" />}
+        {run.outcome === "lost" && <StatusChip status="failed" className="shrink-0" />}
+        {run.status === "finished" && run.outcome === null && (
+          <StatusChip status="complete" className="shrink-0">
+            finished
+          </StatusChip>
+        )}
       </div>
 
       {routeTotal > 0 && (
@@ -162,7 +192,18 @@ function RunCard({ run }: { run: Run }): ReactNode {
         ))}
       </dl>
 
-      <div className="flex items-center justify-end gap-2 border-t border-muted pt-3">
+      <div className="flex flex-wrap items-center gap-2 border-t border-muted pt-3">
+        {run.status === "active" && (
+          <>
+            <Button size="sm" variant="outline" onClick={() => setFinishing("won")}>
+              Mark complete
+            </Button>
+            <Button size="sm" variant="destructive" onClick={() => setFinishing("lost")}>
+              Mark failed
+            </Button>
+          </>
+        )}
+        <span className="flex-1" />
         {!confirmingDelete && (
           <Button
             size="sm"
@@ -180,6 +221,17 @@ function RunCard({ run }: { run: Run }): ReactNode {
           {actionLabel}
         </Link>
       </div>
+
+      {finishing !== null && (
+        <FinishRunDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setFinishing(null);
+          }}
+          run={run}
+          outcome={finishing}
+        />
+      )}
 
       {confirmingDelete && summary && (
         <DeleteConfirm

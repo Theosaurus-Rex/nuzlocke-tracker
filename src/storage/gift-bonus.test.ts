@@ -31,6 +31,8 @@ async function seed(rules: Partial<Rules>) {
     status: "active",
     rules: { ...DEFAULT_RULES, ...rules },
     finishedAt: null,
+    outcome: null,
+    wipedAtFightId: null,
   });
   const route = await adapter.routes.put({
     runId: run.id,

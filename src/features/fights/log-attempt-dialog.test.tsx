@@ -39,6 +39,8 @@ async function seed(adapter: StorageAdapter) {
     status: "active",
     rules: DEFAULT_RULES,
     finishedAt: null,
+    outcome: null,
+    wipedAtFightId: null,
   });
   const bugsy = await adapter.fights.put(
     fightDraft(run.id, { gameFightId: "gym-bugsy", name: "Bugsy", order: 1, levelCap: 17 }),

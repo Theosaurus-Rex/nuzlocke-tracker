@@ -7,6 +7,7 @@ import {
   catchShinyBonus,
   clearFight,
   evolveMon,
+  finishRun,
   killMon,
   levelPartyToCap,
   missEncounter,
@@ -23,7 +24,7 @@ import {
   type MonAmendments,
 } from "@/domain/transitions";
 import type { Encounter, Mon, Moveset } from "@/domain/types";
-import { makeDeath, makeEncounter, makeFight, makeMon } from "@/test/factories";
+import { makeDeath, makeEncounter, makeFight, makeMon, makeRun } from "@/test/factories";
 import { padMoveset } from "@/domain/moveset";
 
 const catchDetails: CatchDetails = {
@@ -863,6 +864,53 @@ describe("unclearFight", () => {
 
   test("throws when the fight is still pending", () => {
     expect(() => unclearFight({ fight: makeFight() })).toThrow(/not 'cleared'/);
+  });
+});
+
+describe("finishRun", () => {
+  const finishedAt = "2026-12-01T00:00:00.000Z";
+
+  test("a won run is finished with no fight", () => {
+    const result = finishRun({ run: makeRun(), outcome: "won", finishedAt });
+    expect(result).toMatchObject({
+      status: "finished",
+      outcome: "won",
+      wipedAtFightId: null,
+      finishedAt,
+    });
+  });
+
+  test("a lost run keeps the fight that ended it", () => {
+    const run = makeRun({ id: "run-1" });
+    const fight = makeFight({ id: "fight-1", runId: "run-1" });
+    const result = finishRun({ run, outcome: "lost", wipedAtFight: fight, finishedAt });
+    expect(result).toMatchObject({ outcome: "lost", wipedAtFightId: "fight-1" });
+  });
+
+  test("a lost run may name no fight", () => {
+    const result = finishRun({ run: makeRun(), outcome: "lost", finishedAt });
+    expect(result.wipedAtFightId).toBeNull();
+  });
+
+  test("throws when the run is already finished", () => {
+    const run = makeRun({ status: "finished", outcome: "won", finishedAt });
+    expect(() => finishRun({ run, outcome: "lost", finishedAt })).toThrow(/not 'active'/);
+  });
+
+  test("throws when a fight belongs to another run", () => {
+    const run = makeRun({ id: "run-1" });
+    const fight = makeFight({ runId: "run-2" });
+    expect(() => finishRun({ run, outcome: "lost", wipedAtFight: fight, finishedAt })).toThrow(
+      /another run/,
+    );
+  });
+
+  test("throws when a won run names a fight", () => {
+    const run = makeRun({ id: "run-1" });
+    const fight = makeFight({ runId: "run-1" });
+    expect(() => finishRun({ run, outcome: "won", wipedAtFight: fight, finishedAt })).toThrow(
+      /only a lost run/,
+    );
   });
 });
 

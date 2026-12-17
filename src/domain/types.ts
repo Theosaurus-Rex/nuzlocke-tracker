@@ -60,6 +60,8 @@ export type GameId = (typeof GAME_IDS)[number];
 
 export type RunStatus = "active" | "finished";
 
+export type RunOutcome = "won" | "lost";
+
 export type EncounterStatus = "open" | "caught" | "missed" | "skipped";
 
 export type MonStatus = "party" | "box" | "dead";
@@ -104,6 +106,10 @@ export type Run = Timestamped & {
   status: RunStatus;
   rules: Rules;
   finishedAt: string | null;
+  /** Null while active, and on a finished run imported from before outcomes were recorded. */
+  outcome: RunOutcome | null;
+  /** The fight that ended a lost run. Null unless the run is lost and a fight was named. */
+  wipedAtFightId: string | null;
 };
 
 export type Route = Timestamped & {

@@ -382,6 +382,8 @@ describe("NewRunScreen", () => {
       status: "active",
       rules: DEFAULT_RULES,
       finishedAt: null,
+      outcome: null,
+      wipedAtFightId: null,
     });
     const { router } = renderScreen(adapter);
 

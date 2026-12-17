@@ -26,6 +26,7 @@ import {
   reviveMon,
   skipEncounter,
   clearFight,
+  finishRun,
   unclearFight,
   type CatchDetails,
   type MonAmendments,
@@ -40,6 +41,7 @@ import type {
   Route,
   Rules,
   Run,
+  RunOutcome,
 } from "@/domain/types";
 import { GAMES } from "@/game/registry";
 import { seedFights, seedRoutes } from "@/game/seed";
@@ -374,6 +376,8 @@ export async function persistCreateRun(
       status: "active",
       rules: input.rules ?? DEFAULT_RULES,
       finishedAt: null,
+      outcome: null,
+      wipedAtFightId: null,
     });
 
     await tx.routes.putMany(seedRoutes(run.id, GAMES[input.game]));
@@ -389,6 +393,45 @@ export async function persistCreateRun(
  */
 export function useCreateRun(): UseMutationResult<Run, Error, CreateRunInput> {
   return useRunMutation(persistCreateRun, (run) => run.id, { refreshRunList: true });
+}
+
+export interface FinishRunInput {
+  runId: string;
+  outcome: RunOutcome;
+  /** The fight that ended a lost run. */
+  wipedAtFightId?: string | null;
+}
+
+export async function persistFinishRun(
+  adapter: StorageAdapter,
+  input: FinishRunInput,
+): Promise<Run> {
+  return adapter.transaction(async (tx) => {
+    const run = await tx.runs.get(input.runId);
+    if (run === undefined) {
+      throw new Error(`Run ${input.runId} no longer exists.`);
+    }
+
+    const fightId = input.wipedAtFightId ?? null;
+    const fight = fightId === null ? null : ((await tx.fights.get(fightId)) ?? null);
+    if (fightId !== null && fight === null) {
+      throw new Error(`Fight ${fightId} no longer exists.`);
+    }
+
+    return tx.runs.put(
+      finishRun({
+        run,
+        outcome: input.outcome,
+        wipedAtFight: fight,
+        finishedAt: new Date().toISOString(),
+      }),
+    );
+  });
+}
+
+/** Changes the run's status, so this also refreshes the run list. */
+export function useFinishRun(): UseMutationResult<Run, Error, FinishRunInput> {
+  return useRunMutation(persistFinishRun, (run) => run.id, { refreshRunList: true });
 }
 
 export interface AddCustomRouteInput {
@@ -506,6 +549,11 @@ export async function persistDeleteCustomFight(
       throw new Error(
         `Cannot delete fight ${input.fight.id}: only a pending custom fight with no losses can go.`,
       );
+    }
+
+    const run = await tx.runs.get(current.runId);
+    if (run?.wipedAtFightId === current.id) {
+      await tx.runs.put({ ...run, wipedAtFightId: null });
     }
 
     await tx.fights.delete(current.id);
