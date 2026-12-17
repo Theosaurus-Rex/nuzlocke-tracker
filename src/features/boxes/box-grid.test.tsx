@@ -100,13 +100,14 @@ describe("BoxGrid", () => {
     renderGrid([mon("a", { boxOrder: 0 }), mon("b", { boxOrder: 3 }), mon("c", { boxOrder: 9 })]);
 
     expect(screen.getByText("3 / 30")).toBeInTheDocument();
-    expect(screen.getByText("Box 1")).toBeInTheDocument();
+    expect(screen.getByText("Box 1", { selector: "span" })).toBeInTheDocument();
   });
 
-  it("offers no box switcher while the only box has room", () => {
+  it("offers a spare box while the first still has room", () => {
     renderGrid(fullBox().slice(0, BOX_SIZE - 1));
 
-    expect(screen.queryByRole("button", { name: "Box 2" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Box 2" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Box 3" })).not.toBeInTheDocument();
   });
 
   it("adds a second box once the first is full and shows its mons on switching", async () => {

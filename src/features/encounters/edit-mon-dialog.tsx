@@ -6,12 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { LevelInput } from "@/components/level-input";
+import { BOX_SIZE, boxCount, boxLayout, firstFreeSlotInBox } from "@/domain/box-slots";
 import { countByMonStatus } from "@/domain/derive";
 import { validateAmendment, type EncounterField } from "@/domain/encounter-validation";
 import type { MonAmendments } from "@/domain/transitions";
 import type { Mon, Route, Rules } from "@/domain/types";
 import { speciesDisplayName } from "@/game/pokeapi/resolve";
-import { useAmendMon } from "@/storage/mutations";
+import { useAmendMon, useMoveBoxedMon } from "@/storage/mutations";
 import { useMons, useRunFields, useRunGame } from "@/storage/queries";
 import { cn, joinIds } from "@/lib/utils";
 
@@ -19,7 +20,7 @@ import { EncounterDialogHeader } from "./encounter-dialog-header";
 import { monTitle } from "./mon-title";
 import { EvolveControl } from "./evolve-control";
 import { GenderField, MonTrailingFields, NicknameField, ShinyField } from "./mon-fields";
-import { PlacementField, type Placement } from "./placement-field";
+import { BoxField, PlacementField, type Placement } from "./placement-field";
 import { SpeciesPicker } from "./species-picker";
 import { useMonDetails } from "./use-mon-details";
 
@@ -80,7 +81,15 @@ function EditMonForm({ mon, runId, rules, generation, onDone }: EditMonFormProps
   const monsQuery = useMons(runId);
   const partyFull = countByMonStatus(monsQuery.data ?? []).party >= 6 && mon.status !== "party";
   const canPlace = mon.status !== "dead";
+  const moveBoxedMon = useMoveBoxedMon();
   const [placement, setPlacement] = useState<Placement>(mon.status === "box" ? "box" : "party");
+  const allMons = monsQuery.data ?? [];
+  const layout = boxLayout(allMons);
+  const currentSlot = layout.get(mon.id);
+  const currentBox = currentSlot === undefined ? 0 : Math.floor(currentSlot / BOX_SIZE);
+  const [chosenBox, setChosenBox] = useState<number | null>(null);
+  const targetBox = chosenBox ?? currentBox;
+  const canChooseBox = mon.status === "box" && placement === "box";
 
   const [pendingSpecies, setPendingSpecies] = useState(mon.speciesId);
   const [pickerValue, setPickerValue] = useState(mon.speciesId);
@@ -158,7 +167,19 @@ function EditMonForm({ mon, runId, rules, generation, onDone }: EditMonFormProps
         evolvedTo: evolved ? pendingSpecies : undefined,
         placement: canPlace ? placement : undefined,
       },
-      { onSuccess: onDone },
+      {
+        onSuccess: () => {
+          const toSlot =
+            canChooseBox && targetBox !== currentBox
+              ? firstFreeSlotInBox(allMons, targetBox, mon.id)
+              : null;
+          if (toSlot === null) {
+            onDone();
+            return;
+          }
+          moveBoxedMon.mutate({ runId, monId: mon.id, toSlot }, { onSuccess: onDone });
+        },
+      },
     );
   }
 
@@ -317,12 +338,22 @@ function EditMonForm({ mon, runId, rules, generation, onDone }: EditMonFormProps
 
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t-[1.5px] border-border p-4">
         {canPlace ? (
-          <PlacementField
-            id="edit-mon-placement"
-            value={placement}
-            onChange={setPlacement}
-            partyFull={partyFull}
-          />
+          <div className="flex flex-wrap gap-2">
+            <PlacementField
+              id="edit-mon-placement"
+              value={placement}
+              onChange={setPlacement}
+              partyFull={partyFull}
+            />
+            {canChooseBox && (
+              <BoxField
+                id="edit-mon-box"
+                value={targetBox}
+                count={boxCount(layout.values())}
+                onChange={setChosenBox}
+              />
+            )}
+          </div>
         ) : (
           <span />
         )}
@@ -331,8 +362,8 @@ function EditMonForm({ mon, runId, rules, generation, onDone }: EditMonFormProps
           <Button type="button" variant="outline" onClick={onDone}>
             Cancel
           </Button>
-          <Button type="submit" disabled={amendMon.isPending}>
-            {amendMon.isPending ? "Saving…" : "Save changes"}
+          <Button type="submit" disabled={amendMon.isPending || moveBoxedMon.isPending}>
+            {amendMon.isPending || moveBoxedMon.isPending ? "Saving…" : "Save changes"}
           </Button>
         </div>
       </div>

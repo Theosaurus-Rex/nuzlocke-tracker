@@ -1,6 +1,13 @@
 import { describe, expect, test } from "vitest";
 
-import { BOX_SIZE, boxLayout, moveBoxedMon, nextFreeBoxSlot } from "@/domain/box-slots";
+import {
+  BOX_SIZE,
+  boxCount,
+  boxLayout,
+  firstFreeSlotInBox,
+  moveBoxedMon,
+  nextFreeBoxSlot,
+} from "@/domain/box-slots";
 import type { Mon } from "@/domain/types";
 import { emptyMoveset } from "@/domain/moveset";
 
@@ -173,5 +180,43 @@ describe("moveBoxedMon", () => {
 
   test.each([-1, 1.5, Number.NaN, Infinity])("throws for slot %s", (slot) => {
     expect(() => moveBoxedMon([boxed("a", 0)], "a", slot)).toThrow(/non-negative integer/);
+  });
+});
+
+describe("boxCount", () => {
+  test("offers a spare box when nothing is boxed", () => {
+    expect(boxCount([])).toBe(2);
+  });
+
+  test("offers box 2 while box 1 still has room", () => {
+    expect(boxCount([0, 1, 2])).toBe(2);
+  });
+
+  test("still offers one spare when the last box is full", () => {
+    expect(boxCount(Array.from({ length: BOX_SIZE }, (_, i) => i))).toBe(2);
+  });
+
+  test("keeps empty boxes in the middle", () => {
+    expect(boxCount([0, BOX_SIZE * 3])).toBe(5);
+  });
+});
+
+describe("firstFreeSlotInBox", () => {
+  test("is the first slot of an empty box", () => {
+    expect(firstFreeSlotInBox([boxed("a", 0)], 1)).toBe(BOX_SIZE);
+  });
+
+  test("reuses a gap inside the box", () => {
+    const mons = [boxed("a", BOX_SIZE), boxed("b", BOX_SIZE + 2)];
+    expect(firstFreeSlotInBox(mons, 1)).toBe(BOX_SIZE + 1);
+  });
+
+  test("is null for a full box", () => {
+    const full = Array.from({ length: BOX_SIZE }, (_, i) => boxed(`m${String(i)}`, i));
+    expect(firstFreeSlotInBox(full, 0)).toBeNull();
+  });
+
+  test("excludeMonId frees that mon's own slot", () => {
+    expect(firstFreeSlotInBox([boxed("a", 0), boxed("b", 1)], 0, "a")).toBe(0);
   });
 });

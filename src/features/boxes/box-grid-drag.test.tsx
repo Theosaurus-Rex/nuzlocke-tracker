@@ -85,7 +85,7 @@ function renderScreen(adapter: StorageAdapter, runId: string) {
 const COLUMNS = 5;
 const CELL = 110;
 
-function stubLayout(liftedIndex: number, liftedParty = false): void {
+function stubLayout(liftedIndex: number, liftedParty = false, tabsY = 2000): void {
   const cell = (index: number) =>
     new DOMRect((index % COLUMNS) * CELL, 100 + Math.floor(index / COLUMNS) * CELL, 100, 100);
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
@@ -99,7 +99,7 @@ function stubLayout(liftedIndex: number, liftedParty = false): void {
     }
     const group = this.closest("[aria-label='Choose box']");
     if (this.tagName === "BUTTON" && group) {
-      return new DOMRect(Array.from(group.children).indexOf(this) * CELL, 0, 100, 40);
+      return new DOMRect(Array.from(group.children).indexOf(this) * CELL, tabsY, 100, 40);
     }
     return liftedParty ? new DOMRect(liftedIndex * CELL, -CELL, 100, 100) : cell(liftedIndex);
   });
@@ -276,7 +276,7 @@ describe("dragging in the boxes grid", () => {
     }
 
     it("switches the box after hovering a box button for 500ms and drops there", async () => {
-      stubLayout(0);
+      stubLayout(0, false, 0);
       const user = userEvent.setup();
       const { adapter, run, saved } = await fullBoxSetup();
       renderScreen(adapter, run.id);
@@ -294,8 +294,30 @@ describe("dragging in the boxes grid", () => {
       expect(liveAnnouncement()).toBe("Moved “m0” to box 2, slot 2.");
     });
 
+    it("drops a mon on the spare box tab while the first box has room", async () => {
+      stubLayout(0, false, 0);
+      const user = userEvent.setup();
+      const adapter = createMemoryAdapter();
+      const { run, saved } = await seed(adapter, { m0: 0, m1: 1 });
+      renderScreen(adapter, run.id);
+
+      await focusMon("m0");
+      await user.keyboard(" ");
+      await user.keyboard("{ArrowUp}{ArrowRight}");
+      expect(liveAnnouncement()).toBe("Over Box 2. Hold to open it.");
+      await user.keyboard(" ");
+
+      await waitFor(async () => {
+        expect(await adapter.mons.get(saved.m0!.id)).toMatchObject({
+          status: "box",
+          boxOrder: BOX_SIZE,
+        });
+      });
+      expect((await adapter.mons.get(saved.m1!.id))?.boxOrder).toBe(1);
+    });
+
     it("does not switch when the hover is shorter than 500ms", async () => {
-      stubLayout(0);
+      stubLayout(0, false, 0);
       const user = userEvent.setup();
       const { adapter, run } = await fullBoxSetup();
       renderScreen(adapter, run.id);
@@ -307,8 +329,8 @@ describe("dragging in the boxes grid", () => {
       await user.keyboard("{Escape}");
     });
 
-    it("does nothing when dropped on a box button, and the pending switch is cleared", async () => {
-      stubLayout(0);
+    it("moves to the box on a drop on its button, and the pending switch is cleared", async () => {
+      stubLayout(0, false, 0);
       const user = userEvent.setup();
       const { adapter, run, saved } = await fullBoxSetup();
       renderScreen(adapter, run.id);
@@ -319,11 +341,13 @@ describe("dragging in the boxes grid", () => {
       await wait(500);
 
       expect(boxTwoIsOpen()).toBe(false);
-      expect(await adapter.mons.get(saved.m0!.id)).toMatchObject({ boxOrder: 0 });
+      await waitFor(async () => {
+        expect(await adapter.mons.get(saved.m0!.id)).toMatchObject({ boxOrder: BOX_SIZE });
+      });
     });
 
     it("clears the pending switch when the drag is cancelled", async () => {
-      stubLayout(0);
+      stubLayout(0, false, 0);
       const user = userEvent.setup();
       const { adapter, run } = await fullBoxSetup();
       renderScreen(adapter, run.id);
