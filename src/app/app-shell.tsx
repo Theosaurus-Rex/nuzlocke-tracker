@@ -8,6 +8,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { cn } from "cn";
 
 import { buttonVariants } from "@/components/ui/button";
+import { TypeGlyphFilter } from "@/components/type-icon";
 import { Typography } from "@/components/typography";
 import { badgeCount } from "@/domain/fight-list";
 import { routeIdsOutOfTotals } from "@/game/route-only";
@@ -99,6 +100,7 @@ export function AppShell(): ReactNode {
 
   return (
     <div className="min-h-screen">
+      <TypeGlyphFilter />
       <nav
         aria-label="Sidebar navigation"
         className="fixed inset-y-0 left-0 hidden w-56 flex-col gap-1 border-r-[1.5px] border-border bg-sidebar p-4 md:flex"
