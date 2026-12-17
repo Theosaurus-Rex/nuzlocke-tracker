@@ -48,6 +48,13 @@ function mustExist<T>(row: T | undefined, what: string): T {
   return row;
 }
 
+function withoutOutcome(run: Run): Record<string, unknown> {
+  const legacy: Record<string, unknown> = { ...run };
+  delete legacy.outcome;
+  delete legacy.wipedAtFightId;
+  return legacy;
+}
+
 describe("round trip", () => {
   it("exporting then importing (replace) into a fresh adapter reproduces the data, including createdAt", async () => {
     const source = createMemoryAdapter();
@@ -258,6 +265,49 @@ describe("parseBundle — schemaVersion", () => {
     const v4 = { ...bundle, schemaVersion: 4, mons: [{ ...mon, moves: ["tackle", 5] }] };
 
     expect(parseBundle(JSON.stringify(v4)).ok).toBe(false);
+  });
+
+  it("upgrades a version 5 bundle by giving every run no outcome", async () => {
+    const adapter = createMemoryAdapter();
+    await adapter.init();
+    const { run } = await seedFullRun(adapter);
+    const finished = await adapter.runs.put(
+      makeRunDraft({ name: "Done", status: "finished", finishedAt: "2026-10-01T00:00:00.000Z" }),
+    );
+    const bundle = await exportBundle(adapter);
+    const v5 = { ...bundle, schemaVersion: 5, runs: [run, finished].map(withoutOutcome) };
+
+    const result = parseBundle(JSON.stringify(v5));
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.bundle.schemaVersion).toBe(SCHEMA_VERSION);
+      expect(result.bundle.runs).toHaveLength(2);
+      for (const upgraded of result.bundle.runs) {
+        expect(upgraded.outcome).toBeNull();
+        expect(upgraded.wipedAtFightId).toBeNull();
+      }
+      expect(result.bundle.runs.map((r) => r.status).sort()).toEqual(["active", "finished"]);
+    }
+  });
+
+  it("carries a version 4 bundle through to the current version", async () => {
+    const adapter = createMemoryAdapter();
+    await adapter.init();
+    await seedFullRun(adapter);
+    const bundle = await exportBundle(adapter);
+    const v4 = {
+      ...bundle,
+      schemaVersion: 4,
+      runs: bundle.runs.map(withoutOutcome),
+    };
+
+    const result = parseBundle(JSON.stringify(v4));
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.bundle.runs[0]?.outcome).toBeNull();
+    }
   });
 
   it("round-trips a gap in a mon's moves, in the same slot", async () => {
@@ -856,4 +906,79 @@ describe("atomicity", () => {
       expect(await adapter.mons.getAll()).toEqual([existing.mon]);
     },
   );
+});
+
+describe("run outcome validation", () => {
+  async function bundleWith(overrides: Partial<Run>, otherRunFight = false) {
+    const adapter = createMemoryAdapter();
+    await adapter.init();
+    const { run, fight } = await seedFullRun(adapter);
+    const other = await adapter.runs.put(makeRunDraft({ name: "Other" }));
+    const foreign = await adapter.fights.put(makeFightDraft(other.id));
+    const bundle = await exportBundle(adapter);
+    const target = otherRunFight ? foreign : fight;
+    const resolved = { ...overrides };
+    if (resolved.wipedAtFightId === "use-fight") {
+      resolved.wipedAtFightId = target.id;
+    }
+    return {
+      ...bundle,
+      runs: bundle.runs.map((r) => (r.id === run.id ? { ...r, ...resolved } : r)),
+    };
+  }
+
+  const finishedLost = {
+    status: "finished",
+    finishedAt: "2026-10-01T00:00:00.000Z",
+    outcome: "lost",
+  } as const;
+
+  it("accepts a lost run that names a fight of its own run", async () => {
+    const bundle = await bundleWith({ ...finishedLost, wipedAtFightId: "use-fight" });
+    expect(parseBundle(JSON.stringify(bundle)).ok).toBe(true);
+  });
+
+  it("accepts a finished run with no outcome", async () => {
+    const bundle = await bundleWith({ status: "finished", finishedAt: "2026-10-01T00:00:00.000Z" });
+    expect(parseBundle(JSON.stringify(bundle)).ok).toBe(true);
+  });
+
+  it("rejects an outcome that is not won or lost", async () => {
+    const bundle = await bundleWith({ ...finishedLost, outcome: "draw" as never });
+    const result = parseBundle(JSON.stringify(bundle));
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.join(" ")).toMatch(/outcome/);
+  });
+
+  it("rejects an active run that has an outcome", async () => {
+    const bundle = await bundleWith({ status: "active", outcome: "won" });
+    const result = parseBundle(JSON.stringify(bundle));
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.join(" ")).toMatch(/active run/);
+  });
+
+  it("rejects a won run that names a fight", async () => {
+    const bundle = await bundleWith({
+      status: "finished",
+      outcome: "won",
+      wipedAtFightId: "use-fight",
+    });
+    const result = parseBundle(JSON.stringify(bundle));
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.join(" ")).toMatch(/only allowed on a lost run/);
+  });
+
+  it("rejects a fight id that matches no fight", async () => {
+    const bundle = await bundleWith({ ...finishedLost, wipedAtFightId: "missing" });
+    const result = parseBundle(JSON.stringify(bundle));
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.join(" ")).toMatch(/does not reference a fight/);
+  });
+
+  it("rejects a fight id that belongs to another run", async () => {
+    const bundle = await bundleWith({ ...finishedLost, wipedAtFightId: "use-fight" }, true);
+    const result = parseBundle(JSON.stringify(bundle));
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.join(" ")).toMatch(/does not reference a fight/);
+  });
 });

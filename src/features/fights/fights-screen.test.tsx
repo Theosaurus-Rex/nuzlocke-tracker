@@ -38,6 +38,8 @@ async function seed(adapter: StorageAdapter, rules: Rules = { ...DEFAULT_RULES, 
     status: "active",
     rules,
     finishedAt: null,
+    outcome: null,
+    wipedAtFightId: null,
   });
   const falkner = await adapter.fights.put(
     fightDraft(run.id, {
@@ -146,6 +148,8 @@ describe("FightsScreen", () => {
       status: "active",
       rules: DEFAULT_RULES,
       finishedAt: null,
+      outcome: null,
+      wipedAtFightId: null,
     });
     await adapter.fights.put(
       fightDraft(run.id, { gameFightId: "gym-milo", name: "Milo", order: 1 }),
@@ -371,6 +375,8 @@ describe("FightsScreen", () => {
         status: "active",
         rules: DEFAULT_RULES,
         finishedAt: null,
+        outcome: null,
+        wipedAtFightId: null,
       });
       await adapter.fights.put(
         fightDraft(run.id, {

@@ -46,6 +46,8 @@ export async function seedGiftRun(
     status: "active",
     rules: { ...DEFAULT_RULES, ...rules },
     finishedAt: null,
+    outcome: null,
+    wipedAtFightId: null,
   });
   const routes = [];
   for (const [index, route] of routeDefs.entries()) {

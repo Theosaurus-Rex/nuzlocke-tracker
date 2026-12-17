@@ -49,6 +49,8 @@ async function seed(
     status: "active",
     rules: DEFAULT_RULES,
     finishedAt: null,
+    outcome: null,
+    wipedAtFightId: null,
   });
   const saved: Record<string, Mon> = {};
   for (const [name, slot] of Object.entries(mons)) {

@@ -21,6 +21,7 @@ import type { StorageAdapter } from "@/storage/adapter";
 import {
   makeDeathDraft,
   makeEncounterDraft,
+  makeFightDraft,
   makeMonDraft,
   makeRouteDraft,
   makeRunDraft,
@@ -238,7 +239,7 @@ describe("RunListScreen", () => {
       "href",
       `/runs/${runB.id}/routes`,
     );
-    expect(within(goldCard).getByText("complete")).toBeInTheDocument();
+    expect(within(goldCard).getByText("finished")).toBeInTheDocument();
 
     expect(boxedMon.status).toBe("box");
   });
@@ -362,5 +363,117 @@ describe("RunListScreen", () => {
 
     expect(screen.getByRole("heading", { name: "Ember Nuzlocke" })).toBeInTheDocument();
     expect(await adapter.runs.get(survivor.id)).toEqual(survivor);
+  });
+
+  describe("finishing a run", () => {
+    async function seedActive() {
+      const adapter = createMemoryAdapter();
+      const run = await adapter.runs.put(makeRunDraft({ name: "Silver Nuzlocke" }));
+      const gym = await adapter.fights.put(
+        makeFightDraft(run.id, { name: "Falkner", grantsBadge: true, status: "cleared", order: 1 }),
+      );
+      const rival = await adapter.fights.put(makeFightDraft(run.id, { name: "Bugsy", order: 2 }));
+      return { adapter, run, gym, rival };
+    }
+
+    it("offers both actions on an active card, with an ACTIVE chip and a badge count", async () => {
+      const { adapter } = await seedActive();
+      renderScreen(adapter);
+
+      const card = (await screen.findByRole("heading", { name: "Silver Nuzlocke" })).closest("li")!;
+      expect(within(card).getByText("active")).toBeInTheDocument();
+      expect(within(card).getByRole("button", { name: "Mark complete" })).toBeInTheDocument();
+      expect(within(card).getByRole("button", { name: "Mark failed" })).toBeInTheDocument();
+      expect(await within(card).findByText(/1 badge$/)).toBeInTheDocument();
+    });
+
+    it("marks a run complete only after confirming, then shows it as complete on the Finished tab", async () => {
+      const { adapter, run } = await seedActive();
+      const user = userEvent.setup();
+      renderScreen(adapter);
+
+      await user.click(await screen.findByRole("button", { name: "Mark complete" }));
+      expect((await adapter.runs.get(run.id))?.status).toBe("active");
+
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Mark complete" }));
+
+      await waitFor(async () => {
+        expect((await adapter.runs.get(run.id))?.outcome).toBe("won");
+      });
+      await user.click(screen.getByRole("tab", { name: /Finished/ }));
+      const card = (await screen.findByRole("heading", { name: "Silver Nuzlocke" })).closest("li")!;
+      expect(within(card).getByText("complete")).toBeInTheDocument();
+      expect(within(card).getByText(/champion · 1 badge/)).toBeInTheDocument();
+      expect(within(card).queryByRole("button", { name: "Mark complete" })).not.toBeInTheDocument();
+      expect(within(card).queryByRole("button", { name: "Mark failed" })).not.toBeInTheDocument();
+    });
+
+    it("marks a run failed at a chosen fight and shows where it wiped", async () => {
+      const { adapter, run, rival } = await seedActive();
+      const user = userEvent.setup();
+      renderScreen(adapter);
+
+      await user.click(await screen.findByRole("button", { name: "Mark failed" }));
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("combobox"));
+      await user.click(await screen.findByRole("option", { name: "Bugsy" }));
+      await user.click(within(dialog).getByRole("button", { name: "Mark failed" }));
+
+      await waitFor(async () => {
+        expect(await adapter.runs.get(run.id)).toMatchObject({
+          outcome: "lost",
+          wipedAtFightId: rival.id,
+        });
+      });
+      await user.click(screen.getByRole("tab", { name: /Finished/ }));
+      const card = (await screen.findByRole("heading", { name: "Silver Nuzlocke" })).closest("li")!;
+      expect(within(card).getByText("failed")).toBeInTheDocument();
+      expect(within(card).getByText(/wiped at Bugsy · 1 badge/)).toBeInTheDocument();
+    });
+
+    it("marks a run failed with no fight recorded and leaves out the wiped-at text", async () => {
+      const { adapter, run } = await seedActive();
+      const user = userEvent.setup();
+      renderScreen(adapter);
+
+      await user.click(await screen.findByRole("button", { name: "Mark failed" }));
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Mark failed" }));
+
+      await waitFor(async () => {
+        expect((await adapter.runs.get(run.id))?.wipedAtFightId).toBeNull();
+        expect((await adapter.runs.get(run.id))?.outcome).toBe("lost");
+      });
+      await user.click(screen.getByRole("tab", { name: /Finished/ }));
+      const card = (await screen.findByRole("heading", { name: "Silver Nuzlocke" })).closest("li")!;
+      expect(within(card).queryByText(/wiped at/)).not.toBeInTheDocument();
+    });
+
+    it("leaves the run active when the dialog is cancelled", async () => {
+      const { adapter, run } = await seedActive();
+      const user = userEvent.setup();
+      renderScreen(adapter);
+
+      await user.click(await screen.findByRole("button", { name: "Mark failed" }));
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+      expect((await adapter.runs.get(run.id))?.status).toBe("active");
+    });
+
+    it("shows a neutral finished chip and no outcome text for a legacy finished run", async () => {
+      const adapter = createMemoryAdapter();
+      await adapter.runs.put(
+        makeRunDraft({ name: "Old", status: "finished", finishedAt: "2026-01-01T00:00:00.000Z" }),
+      );
+      const user = userEvent.setup();
+      renderScreen(adapter);
+
+      await user.click(await screen.findByRole("tab", { name: /Finished/ }));
+      const card = (await screen.findByRole("heading", { name: "Old" })).closest("li")!;
+      expect(within(card).getByText("finished")).toBeInTheDocument();
+      expect(within(card).queryByText(/champion|wiped at/)).not.toBeInTheDocument();
+    });
   });
 });

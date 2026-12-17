@@ -21,6 +21,8 @@ async function seed(adapter: StorageAdapter, mons: Partial<Mon>[]) {
     status: "active",
     rules: DEFAULT_RULES,
     finishedAt: null,
+    outcome: null,
+    wipedAtFightId: null,
   });
   const route = await adapter.routes.put({
     runId: run.id,

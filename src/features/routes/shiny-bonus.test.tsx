@@ -47,6 +47,8 @@ async function seed(rules: Partial<Rules>, statuses: EncounterStatus[]) {
     status: "active",
     rules: { ...DEFAULT_RULES, ...rules },
     finishedAt: null,
+    outcome: null,
+    wipedAtFightId: null,
   });
   const routes = [];
   for (const [index, status] of statuses.entries()) {

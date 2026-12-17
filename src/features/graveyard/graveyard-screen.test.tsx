@@ -20,6 +20,8 @@ async function seedRun(adapter: StorageAdapter) {
     status: "active",
     rules: DEFAULT_RULES,
     finishedAt: null,
+    outcome: null,
+    wipedAtFightId: null,
   });
 }
 
