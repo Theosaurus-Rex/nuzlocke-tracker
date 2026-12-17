@@ -70,10 +70,10 @@ export function RowSpecies({
     return (
       <span>
         <span>{speciesDisplayName(row.encounter.speciesId)}</span>
-        {row.status === "missed" && (
+        {missReason != null && (
           <Typography as="span" variant="body" tone="muted">
             {" "}
-            &mdash; {missReason == null ? "fled" : MISS_REASON_LABEL[missReason].toLowerCase()}
+            &mdash; {MISS_REASON_LABEL[missReason].toLowerCase()}
           </Typography>
         )}
       </span>

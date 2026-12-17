@@ -239,6 +239,23 @@ describe("RouteTable", () => {
     expect(screen.getAllByRole("row")[1]).toHaveTextContent(new RegExp(`Geodude.*${text}`));
   });
 
+  it("shows no reason on a missed row logged before reasons existed", () => {
+    const routes = [makeRoute({ id: "route-1" })];
+    const encounters = [
+      makeEncounter({
+        routeId: "route-1",
+        status: "missed",
+        speciesId: "geodude",
+        missReason: null,
+      }),
+    ];
+
+    renderTable({ routes, encounters, mons: [] });
+
+    expect(screen.getAllByRole("row")[1]).toHaveTextContent("Geodude");
+    expect(screen.getAllByRole("row")[1]).not.toHaveTextContent(/fled|knocked out/i);
+  });
+
   it("names the reason on a missed row with no species", () => {
     const routes = [makeRoute({ id: "route-1" })];
     const encounters = [

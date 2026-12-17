@@ -119,6 +119,23 @@ describe("RouteCardList", () => {
     expect(screen.getByRole("listitem")).toHaveTextContent(new RegExp(`Geodude.*${text}`));
   });
 
+  it("shows no reason on a missed row logged before reasons existed", () => {
+    const routes = [makeRoute({ id: "route-1" })];
+    const encounters = [
+      makeEncounter({
+        routeId: "route-1",
+        status: "missed",
+        speciesId: "geodude",
+        missReason: null,
+      }),
+    ];
+
+    renderCards({ routes, encounters, mons: [] });
+
+    expect(screen.getByRole("listitem")).toHaveTextContent("Geodude");
+    expect(screen.getByRole("listitem")).not.toHaveTextContent(/fled|knocked out/i);
+  });
+
   it("shows a living catch's level rather than the word caught", () => {
     const routes = [makeRoute({ id: "route-1" })];
     const encounters = [
