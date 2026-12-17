@@ -152,6 +152,12 @@ function validateTable(
     if (!isString(row.updatedAt)) {
       errors.push(`${label}: "updatedAt" must be a string.`);
     }
+    if (!isNullableString(row.ownerId)) {
+      errors.push(`${label}: "ownerId" must be a string or null.`);
+    }
+    if (!isNullableString(row.deletedAt)) {
+      errors.push(`${label}: "deletedAt" must be a string or null.`);
+    }
     errors.push(...validateRow(label, row));
   });
 
@@ -187,7 +193,10 @@ function nullableOneOf<T extends string>(allowed: readonly T[]): FieldRule {
 }
 
 /** A rule table covering every field of `T` except the ones `validateTable` already checks. */
-type RowFields<T> = Record<Exclude<keyof T, "id" | "createdAt" | "updatedAt">, FieldRule>;
+type RowFields<T> = Record<
+  Exclude<keyof T, "id" | "createdAt" | "updatedAt" | "ownerId" | "deletedAt">,
+  FieldRule
+>;
 
 function checkFields(
   label: string,
@@ -550,8 +559,24 @@ function upgradeV5(bundle: ExportBundle): ExportBundle {
 function upgradeV6(bundle: ExportBundle): ExportBundle {
   return {
     ...bundle,
-    schemaVersion: SCHEMA_VERSION,
+    schemaVersion: 7,
     encounters: bundle.encounters.map((encounter) => ({ ...encounter, missReason: null })),
+  };
+}
+
+/** Version 7 rows had no owner and no delete marker. Every row is the user's own and live. */
+function upgradeV7(bundle: ExportBundle): ExportBundle {
+  const stamp = <T>(rows: T[]): T[] =>
+    rows.map((row) => ({ ...row, ownerId: null, deletedAt: null }));
+  return {
+    ...bundle,
+    schemaVersion: SCHEMA_VERSION,
+    runs: stamp(bundle.runs),
+    routes: stamp(bundle.routes),
+    encounters: stamp(bundle.encounters),
+    mons: stamp(bundle.mons),
+    deaths: stamp(bundle.deaths),
+    fights: stamp(bundle.fights),
   };
 }
 
@@ -609,7 +634,8 @@ export function parseBundle(text: string): ParseResult {
 
   const v5 = parsed.schemaVersion === 4 ? upgradeV4(parsed) : parsed;
   const v6 = v5.schemaVersion === 5 ? upgradeV5(v5) : v5;
-  const bundle = v6.schemaVersion === 6 ? upgradeV6(v6) : v6;
+  const v7 = v6.schemaVersion === 6 ? upgradeV6(v6) : v6;
+  const bundle = v7.schemaVersion === 7 ? upgradeV7(v7) : v7;
 
   const errors = validateBundleContents(bundle);
   if (errors.length > 0) {
@@ -647,16 +673,40 @@ interface ImportPlan {
   skippedRuns: Run[];
 }
 
+/** An import brings in the user's own live rows only. Marked rows are dropped, with the rows
+ * of any dropped run, and every owner is reset. */
+function asOwnLiveRows(bundle: ExportBundle): ExportBundle {
+  const live = <T extends { deletedAt: string | null }>(rows: T[]): T[] =>
+    rows.filter((row) => row.deletedAt === null || row.deletedAt === undefined);
+  const own = <T extends { ownerId: string | null }>(rows: T[]): T[] =>
+    rows.map((row) => ({ ...row, ownerId: null }));
+  const runs = own(live(bundle.runs));
+  const runIds = new Set(runs.map((run) => run.id));
+  const children = <T extends { runId: string; deletedAt: string | null; ownerId: string | null }>(
+    rows: T[],
+  ): T[] => own(live(rows)).filter((row) => runIds.has(row.runId));
+  return {
+    ...bundle,
+    runs,
+    routes: children(bundle.routes),
+    encounters: children(bundle.encounters),
+    mons: children(bundle.mons),
+    deaths: children(bundle.deaths),
+    fights: children(bundle.fights),
+  };
+}
+
 /**
  * The one merge/replace selection rule, shared by importBundle (which writes the plan) and
  * previewImport (which only describes it). "replace" takes every table verbatim. "merge" takes
  * runs not already in existingRunIds, plus their child rows. Everything else is skippedRuns.
  */
 function planImport(
-  bundle: ExportBundle,
+  rawBundle: ExportBundle,
   mode: ImportMode,
   existingRunIds: ReadonlySet<string>,
 ): ImportPlan {
+  const bundle = asOwnLiveRows(rawBundle);
   if (mode === "replace") {
     return {
       runs: bundle.runs,

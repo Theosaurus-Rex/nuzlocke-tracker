@@ -9,6 +9,8 @@ function fight(overrides: Partial<Fight>): Fight {
     id: "f",
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
+    ownerId: null,
+    deletedAt: null,
     runId: "r",
     gameFightId: null,
     name: "Fight",

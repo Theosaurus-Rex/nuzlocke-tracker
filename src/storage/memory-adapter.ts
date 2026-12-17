@@ -57,6 +57,27 @@ function restoreTable<T>(live: Map<string, T>, snapshot: Map<string, T>): void {
   }
 }
 
+function isLive(row: Timestamped): boolean {
+  return row.deletedAt === null || row.deletedAt === undefined;
+}
+
+function live<T extends Timestamped>(row: T | undefined): T | undefined {
+  return row && isLive(row) ? row : undefined;
+}
+
+function markAllDeleted<T extends Timestamped>(table: Map<string, T>): void {
+  const now = new Date().toISOString();
+  for (const [id, row] of table) {
+    if (isLive(row)) {
+      table.set(id, { ...row, deletedAt: now, updatedAt: now });
+    }
+  }
+}
+
+function ownLive<T extends Timestamped>(table: Map<string, T>): T[] {
+  return Array.from(table.values()).filter((row) => isLive(row) && row.ownerId === null);
+}
+
 function createRepository<T extends Timestamped, TIndexed extends keyof T>(
   table: Map<string, T>,
 ): Repository<T, TIndexed> {
@@ -66,23 +87,29 @@ function createRepository<T extends Timestamped, TIndexed extends keyof T>(
     const now = new Date().toISOString();
     const createdAt = existing ? existing.createdAt : (record.createdAt ?? now);
 
-    const next = { ...record, id, createdAt, updatedAt: now } as T;
+    const ownerId = record.ownerId ?? existing?.ownerId ?? null;
+    const next = { ...record, id, createdAt, updatedAt: now, ownerId, deletedAt: null } as T;
     table.set(id, next);
     return Promise.resolve(next);
   }
 
   return {
     get(id) {
+      return Promise.resolve(live(table.get(id)));
+    },
+    getIncludingDeleted(id) {
       return Promise.resolve(table.get(id));
     },
     getAll() {
-      return Promise.resolve(Array.from(table.values()));
+      return Promise.resolve(Array.from(table.values()).filter(isLive));
     },
     where(field, value) {
       if (value === null || value === undefined) {
         return Promise.reject(unindexableValueError(field, value as null | undefined));
       }
-      return Promise.resolve(Array.from(table.values()).filter((row) => row[field] === value));
+      return Promise.resolve(
+        Array.from(table.values()).filter((row) => isLive(row) && row[field] === value),
+      );
     },
     put,
     async putMany(records) {
@@ -93,7 +120,11 @@ function createRepository<T extends Timestamped, TIndexed extends keyof T>(
       return results;
     },
     delete(id) {
-      table.delete(id);
+      const existing = table.get(id);
+      if (existing && isLive(existing)) {
+        const now = new Date().toISOString();
+        table.set(id, { ...existing, deletedAt: now, updatedAt: now });
+      }
       return Promise.resolve();
     },
     restoreMany(rows) {
@@ -108,7 +139,7 @@ function createRepository<T extends Timestamped, TIndexed extends keyof T>(
       }
       const results: T[] = [];
       for (const row of rows) {
-        const next = { ...row };
+        const next = { ...row, ownerId: row.ownerId ?? null, deletedAt: row.deletedAt ?? null };
         table.set(next.id, next);
         results.push(next);
       }
@@ -160,29 +191,30 @@ class MemoryStorageAdapter implements StorageAdapter {
     return Promise.resolve({
       schemaVersion: SCHEMA_VERSION,
       exportedAt: new Date().toISOString(),
-      runs: Array.from(this.tables.runs.values()),
-      routes: Array.from(this.tables.routes.values()),
-      encounters: Array.from(this.tables.encounters.values()),
-      mons: Array.from(this.tables.mons.values()),
-      deaths: Array.from(this.tables.deaths.values()),
-      fights: Array.from(this.tables.fights.values()),
+      runs: ownLive(this.tables.runs),
+      routes: ownLive(this.tables.routes),
+      encounters: ownLive(this.tables.encounters),
+      mons: ownLive(this.tables.mons),
+      deaths: ownLive(this.tables.deaths),
+      fights: ownLive(this.tables.fights),
     });
   }
 
   clear(): Promise<void> {
-    this.tables.runs.clear();
-    this.tables.routes.clear();
-    this.tables.encounters.clear();
-    this.tables.mons.clear();
-    this.tables.deaths.clear();
-    this.tables.fights.clear();
+    markAllDeleted(this.tables.runs);
+    markAllDeleted(this.tables.routes);
+    markAllDeleted(this.tables.encounters);
+    markAllDeleted(this.tables.mons);
+    markAllDeleted(this.tables.deaths);
+    markAllDeleted(this.tables.fights);
     return Promise.resolve();
   }
 
   deathsByFight(fightId: string): Promise<Death[]> {
     return Promise.resolve(
       Array.from(this.tables.deaths.values()).filter(
-        (death) => death.cause.type === "trainer" && death.cause.fightId === fightId,
+        (death) =>
+          isLive(death) && death.cause.type === "trainer" && death.cause.fightId === fightId,
       ),
     );
   }

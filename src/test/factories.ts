@@ -6,6 +6,8 @@ const PLACEHOLDER_TIME = "2000-01-01T00:00:00.000Z";
 const stamps = {
   createdAt: PLACEHOLDER_TIME,
   updatedAt: PLACEHOLDER_TIME,
+  ownerId: null,
+  deletedAt: null,
 };
 
 export function makeRules(overrides: Partial<Rules> = {}): Rules {

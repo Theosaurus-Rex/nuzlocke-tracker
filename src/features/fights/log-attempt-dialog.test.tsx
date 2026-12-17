@@ -17,7 +17,7 @@ import { emptyMoveset } from "@/domain/moveset";
 function fightDraft(
   runId: string,
   overrides: Partial<Fight>,
-): Omit<Fight, "id" | "createdAt" | "updatedAt"> {
+): Omit<Fight, "id" | "createdAt" | "updatedAt" | "ownerId" | "deletedAt"> {
   return {
     runId,
     gameFightId: null,

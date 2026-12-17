@@ -17,11 +17,14 @@ export type FightIndexedKey = "id" | "runId" | "status";
 /**
  * `put` is an upsert: it assigns a fresh id when `record.id` is absent, stamps `updatedAt` to
  * the current time on every write, and preserves an existing row's original `createdAt` on
- * update.
+ * update. A put onto a deleted id revives it. `delete` leaves a marker (`deletedAt`) rather than
+ * removing the row, and every read except `getIncludingDeleted` hides marked rows.
  */
 export interface Repository<T extends Timestamped, TIndexed extends keyof T> {
   get(id: string): Promise<T | undefined>;
   getAll(): Promise<T[]>;
+  /** Like `get`, but also returns a row carrying a delete marker. For sync and tests only. */
+  getIncludingDeleted(id: string): Promise<T | undefined>;
   /**
    * Equality match on an indexed field. Rejects null or undefined: IndexedDB cannot index null,
    * and the two adapters would otherwise disagree about what `where(field, null)` returns.

@@ -33,6 +33,8 @@ const mon: Mon = {
   shiny: false,
   createdAt: STAMP,
   updatedAt: STAMP,
+  ownerId: null,
+  deletedAt: null,
 };
 
 const death: Death = {
@@ -46,6 +48,8 @@ const death: Death = {
   notes: null,
   createdAt: STAMP,
   updatedAt: STAMP,
+  ownerId: null,
+  deletedAt: null,
 };
 
 function card(overrides: Partial<DeathCardProps> = {}) {

@@ -125,6 +125,8 @@ describe.each(games)("$id spot-check and caps", (game) => {
       id: f.id,
       createdAt: "2026-01-01T00:00:00.000Z",
       updatedAt: "2026-01-01T00:00:00.000Z",
+      ownerId: null,
+      deletedAt: null,
       runId: "r",
       gameFightId: f.id,
       name: f.name,

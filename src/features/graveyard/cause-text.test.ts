@@ -19,6 +19,8 @@ const falkner: Fight = {
   clearedAt: null,
   createdAt: TIMESTAMP,
   updatedAt: TIMESTAMP,
+  ownerId: null,
+  deletedAt: null,
 };
 
 describe("causeText", () => {

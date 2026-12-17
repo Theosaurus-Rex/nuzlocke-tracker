@@ -160,6 +160,8 @@ export function runAdapterContractTests(
           id: "run-1",
           createdAt: "2019-01-01T00:00:00.000Z",
           updatedAt: "2020-01-01T00:00:00.000Z",
+          ownerId: null,
+          deletedAt: null,
           ...makeRunDraft(),
         };
 
@@ -195,6 +197,8 @@ export function runAdapterContractTests(
           id: "run-1",
           createdAt: "2019-01-01T00:00:00.000Z",
           updatedAt: "2020-01-01T00:00:00.000Z",
+          ownerId: null,
+          deletedAt: null,
           ...makeRunDraft(),
         };
 
@@ -491,6 +495,136 @@ export function runAdapterContractTests(
         );
 
         expect(await adapter.deathsByFight("fight-1")).toEqual([matching]);
+      });
+    });
+
+    describe("owner", () => {
+      it("defaults ownerId and deletedAt to null on put", async () => {
+        const run = await adapter.runs.put(makeRunDraft());
+        expect(run.ownerId).toBeNull();
+        expect(run.deletedAt).toBeNull();
+      });
+
+      it("keeps an existing row's ownerId when the draft has none", async () => {
+        const first = await adapter.runs.put(makeRunDraft({ id: "run-1" }));
+        await adapter.runs.restoreMany([{ ...first, ownerId: "partner" }]);
+        const updated = await adapter.runs.put(makeRunDraft({ id: "run-1", name: "Renamed" }));
+        expect(updated.ownerId).toBe("partner");
+        expect((await adapter.runs.get("run-1"))?.ownerId).toBe("partner");
+      });
+    });
+
+    describe("delete markers", () => {
+      it("leaves a marker with a fresh updatedAt", async () => {
+        const run = await adapter.runs.put(makeRunDraft({ id: "run-1" }));
+        await tick();
+        await adapter.runs.delete("run-1");
+        const marker = await adapter.runs.getIncludingDeleted("run-1");
+        expect(marker?.deletedAt).toEqual(expect.any(String));
+        expect(marker?.updatedAt).toBe(marker?.deletedAt);
+        expect((marker?.updatedAt ?? "") > run.updatedAt).toBe(true);
+        expect(marker?.name).toBe(run.name);
+      });
+
+      it("hides deleted rows from get, getAll and where", async () => {
+        const run = await adapter.runs.put(makeRunDraft());
+        const keep = await adapter.routes.put(makeRouteDraft(run.id));
+        const gone = await adapter.routes.put(makeRouteDraft(run.id));
+        await adapter.routes.delete(gone.id);
+        expect(await adapter.routes.get(gone.id)).toBeUndefined();
+        expect(await adapter.routes.getAll()).toEqual([keep]);
+        expect(await adapter.routes.where("runId", run.id)).toEqual([keep]);
+      });
+
+      it("hides deleted deaths from deathsByFight", async () => {
+        const run = await adapter.runs.put(makeRunDraft());
+        const death = await adapter.deaths.put(
+          makeDeathDraft(run.id, "mon-1", {
+            cause: {
+              type: "trainer",
+              fightId: "fight-1",
+              trainerName: null,
+              species: "spearow",
+              level: 12,
+              move: null,
+            },
+          }),
+        );
+        await adapter.deaths.delete(death.id);
+        expect(await adapter.deathsByFight("fight-1")).toEqual([]);
+      });
+
+      it("changes nothing when the id is missing or already deleted", async () => {
+        await adapter.runs.put(makeRunDraft({ id: "run-1" }));
+        await adapter.runs.delete("run-1");
+        const first = await adapter.runs.getIncludingDeleted("run-1");
+        await tick();
+        await adapter.runs.delete("run-1");
+        await adapter.runs.delete("never-existed");
+        expect(await adapter.runs.getIncludingDeleted("run-1")).toEqual(first);
+        expect(await adapter.runs.getIncludingDeleted("never-existed")).toBeUndefined();
+      });
+
+      it("revives a deleted id on put and keeps its createdAt", async () => {
+        const run = await adapter.runs.put(makeRunDraft({ id: "run-1" }));
+        await adapter.runs.delete("run-1");
+        const revived = await adapter.runs.put(makeRunDraft({ id: "run-1", name: "Back" }));
+        expect(revived.deletedAt).toBeNull();
+        expect(revived.createdAt).toBe(run.createdAt);
+        expect((await adapter.runs.get("run-1"))?.name).toBe("Back");
+      });
+
+      it("keeps a delete marker that restoreMany is given", async () => {
+        const run = await adapter.runs.put(makeRunDraft({ id: "run-1" }));
+        await adapter.runs.restoreMany([{ ...run, deletedAt: "2020-01-01T00:00:00.000Z" }]);
+        expect(await adapter.runs.get("run-1")).toBeUndefined();
+        expect((await adapter.runs.getIncludingDeleted("run-1"))?.deletedAt).toBe(
+          "2020-01-01T00:00:00.000Z",
+        );
+      });
+
+      it("fills a missing ownerId and deletedAt with null on restoreMany", async () => {
+        const run = await adapter.runs.put(makeRunDraft({ id: "run-1" }));
+        const legacy = { ...run } as Partial<Run>;
+        delete legacy.ownerId;
+        delete legacy.deletedAt;
+        const [restored] = await adapter.runs.restoreMany([legacy as Run]);
+        expect(restored?.ownerId).toBeNull();
+        expect(restored?.deletedAt).toBeNull();
+      });
+
+      it("clear hides every row but keeps markers", async () => {
+        const run = await adapter.runs.put(makeRunDraft());
+        const route = await adapter.routes.put(makeRouteDraft(run.id));
+        await adapter.clear();
+        expect(await adapter.runs.getAll()).toEqual([]);
+        expect(await adapter.routes.getAll()).toEqual([]);
+        expect((await adapter.runs.getIncludingDeleted(run.id))?.deletedAt).toEqual(
+          expect.any(String),
+        );
+        expect((await adapter.routes.getIncludingDeleted(route.id))?.deletedAt).toEqual(
+          expect.any(String),
+        );
+      });
+
+      it("exportAll leaves out deleted rows and rows with an owner", async () => {
+        const mine = await adapter.runs.put(makeRunDraft({ id: "mine" }));
+        const gone = await adapter.runs.put(makeRunDraft({ id: "gone" }));
+        await adapter.runs.delete(gone.id);
+        await adapter.runs.restoreMany([{ ...mine, id: "theirs", ownerId: "partner" }]);
+        const bundle = await adapter.exportAll();
+        expect(bundle.runs.map((run) => run.id)).toEqual(["mine"]);
+      });
+
+      it("rolls a delete back when its transaction throws", async () => {
+        await adapter.runs.put(makeRunDraft({ id: "run-1" }));
+        await expect(
+          adapter.transaction(async (tx) => {
+            await tx.runs.delete("run-1");
+            throw new Error("boom");
+          }),
+        ).rejects.toThrow("boom");
+        expect((await adapter.runs.get("run-1"))?.deletedAt).toBeNull();
       });
     });
   });
