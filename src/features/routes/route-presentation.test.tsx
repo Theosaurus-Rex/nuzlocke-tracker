@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { buildRouteRows, type RouteRow } from "@/domain/route-rows";
+import { buildBonusRows, buildRouteRows, type BonusRow, type RouteRow } from "@/domain/route-rows";
 import { summariseRun } from "@/domain/derive";
 import { makeEncounter, makeMon, makeRoute } from "@/test/factories";
 
@@ -13,8 +13,11 @@ import type { Mon } from "@/domain/types";
 import type { Type } from "@/game/types";
 
 import {
+  chipForBonusMon,
   chipForRouteRow,
+  filterBonusRows,
   filterRouteRows,
+  searchBonusRows,
   routeBucket,
   type RouteFilterBucket,
   rowSpeciesId,
@@ -342,5 +345,37 @@ describe("summariseRouteRows against summariseRun", () => {
     expect(counters.covered).toBe(summariseRun({ encounters, mons }).routesCovered);
     expect(counters.total).toBe(routes.length);
     expect(counters.pending).toBe(routes.length - counters.covered);
+  });
+});
+
+describe("bonus rows", () => {
+  const bonus = (name: string, overrides: Partial<Mon> = {}): BonusRow => {
+    const route = makeRoute({ id: name, name });
+    const [row] = buildBonusRows({
+      routes: [route],
+      mons: [makeMon({ encounterId: null, caughtRouteId: name, shiny: true, ...overrides })],
+    });
+    return row!;
+  };
+
+  it("search matches the route name like route rows do", () => {
+    const rows = [bonus("Route 29"), bonus("Union Cave")];
+
+    expect(searchBonusRows(rows, " union ").map((row) => row.route.name)).toEqual(["Union Cave"]);
+    expect(searchBonusRows(rows, "  ")).toHaveLength(2);
+  });
+
+  it("the type filter keeps mons with a selected type", () => {
+    const rows = [bonus("A", { speciesId: "a" }), bonus("B", { speciesId: "b" })];
+    const typesOf = (mon: Mon): Type[] => (mon.speciesId === "a" ? ["water"] : ["fire"]);
+
+    expect(filterBonusRows(rows, new Set<Type>(["water"]), typesOf)).toEqual([rows[0]]);
+    expect(filterBonusRows(rows, new Set<Type>(), typesOf)).toHaveLength(2);
+  });
+
+  it("chips a dead mon fainted, a boxed one boxed and a party one party", () => {
+    expect(chipForBonusMon(makeMon({ status: "dead" })).status).toBe("fainted");
+    expect(chipForBonusMon(makeMon({ status: "box" })).status).toBe("boxed");
+    expect(chipForBonusMon(makeMon({ status: "party" })).status).toBe("party");
   });
 });

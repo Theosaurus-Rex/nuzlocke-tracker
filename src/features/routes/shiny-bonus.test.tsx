@@ -268,3 +268,78 @@ describe("Bonus shiny dialog", () => {
     expect(await adapter.mons.getAll()).toEqual([]);
   });
 });
+
+describe("Bonus catches section", () => {
+  async function seedBonus(statuses: EncounterStatus[], bonus: boolean) {
+    const seeded = await seed({ shinyClause: true }, statuses);
+    if (bonus) {
+      await seeded.adapter.mons.put({
+        runId: seeded.run.id,
+        encounterId: null,
+        speciesId: "geodude",
+        speciesIdCaught: "geodude",
+        nickname: "Glint",
+        gender: null,
+        level: 7,
+        levelCaught: 7,
+        nature: null,
+        ability: null,
+        heldItem: null,
+        moves: emptyMoveset(),
+        status: "box",
+        partySlot: null,
+        boxOrder: 0,
+        caughtRouteId: seeded.routes[0]!.id,
+        shiny: true,
+      });
+    }
+    return seeded;
+  }
+
+  it("is absent when the run has no bonus catch", async () => {
+    const { adapter, run } = await seedBonus(["missed"], false);
+    renderScreen(adapter, run.id);
+
+    await listItem("Route 1");
+
+    expect(screen.queryByRole("heading", { name: "Bonus catches" })).not.toBeInTheDocument();
+  });
+
+  it("lists the bonus below the routes and leaves the route counters alone", async () => {
+    const { adapter, run } = await seedBonus(["missed"], true);
+    renderScreen(adapter, run.id);
+
+    expect(await screen.findByRole("heading", { name: "Bonus catches" })).toBeInTheDocument();
+    const group = screen.getByRole("group", { name: "Bonus catches" });
+    expect(within(group).getByText("Route 1")).toBeInTheDocument();
+    expect(within(group).getByText("Shiny", { exact: false })).toBeInTheDocument();
+    expect(within(group).getByText("boxed")).toBeInTheDocument();
+    const counters = screen.getByRole("group", { name: "Route counters" });
+    expect(within(counters).getByText("1 / 1")).toBeInTheDocument();
+    expect(within(counters).getByText(/missed/)).toHaveTextContent("1 missed");
+  });
+
+  it("ignores the status filters but follows the search", async () => {
+    const user = userEvent.setup();
+    const { adapter, run } = await seedBonus(["missed"], true);
+    renderScreen(adapter, run.id);
+    await screen.findByRole("heading", { name: "Bonus catches" });
+
+    await user.click(screen.getByRole("button", { name: /caught/i }));
+    expect(screen.getByRole("heading", { name: "Bonus catches" })).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Search routes"), "nowhere");
+    expect(screen.queryByRole("heading", { name: "Bonus catches" })).not.toBeInTheDocument();
+  });
+
+  it("opens the mon editor when a row is clicked", async () => {
+    const user = userEvent.setup();
+    const { adapter, run } = await seedBonus(["missed"], true);
+    renderScreen(adapter, run.id);
+
+    const group = await screen.findByRole("group", { name: "Bonus catches" });
+    await user.click(within(group).getByRole("button", { name: "Open bonus Glint" }));
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+});

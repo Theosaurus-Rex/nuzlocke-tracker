@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { buildRouteRows } from "@/domain/route-rows";
+import { buildBonusRows, buildRouteRows } from "@/domain/route-rows";
 import { makeEncounter, makeMon, makeRoute } from "@/test/factories";
 
 describe("buildRouteRows", () => {
@@ -117,5 +117,50 @@ describe("buildRouteRows", () => {
 
     expect(row?.encounter?.id).toBe("encounter-earlier");
     expect(row?.status).toBe("skipped");
+  });
+});
+
+describe("buildBonusRows", () => {
+  const routes = [
+    makeRoute({ id: "route-1", name: "Route 1", order: 1 }),
+    makeRoute({ id: "route-2", name: "Route 2", order: 2 }),
+  ];
+
+  test("lists mons tied to a route with no encounter, shiny ones as shiny and the rest as gifts", () => {
+    const rows = buildBonusRows({
+      routes,
+      mons: [
+        makeMon({ id: "gift", encounterId: null, caughtRouteId: "route-2", shiny: false }),
+        makeMon({ id: "shiny", encounterId: null, caughtRouteId: "route-1", shiny: true }),
+      ],
+    });
+
+    expect(rows.map((row) => [row.mon.id, row.kind, row.route.id])).toEqual([
+      ["shiny", "shiny", "route-1"],
+      ["gift", "gift", "route-2"],
+    ]);
+  });
+
+  test("skips normal catches, starters and mons whose route is gone", () => {
+    const rows = buildBonusRows({
+      routes,
+      mons: [
+        makeMon({ id: "normal", encounterId: "enc-1", caughtRouteId: "route-1", shiny: true }),
+        makeMon({ id: "starter", encounterId: null, caughtRouteId: null }),
+        makeMon({ id: "orphan", encounterId: null, caughtRouteId: "deleted" }),
+      ],
+    });
+
+    expect(rows).toEqual([]);
+  });
+
+  test("leaves the route rows and their counts alone", () => {
+    const encounter = makeEncounter({ id: "e1", routeId: "route-1", status: "missed" });
+    const bonus = makeMon({ id: "b", encounterId: null, caughtRouteId: "route-1", shiny: true });
+
+    const withBonus = buildRouteRows({ routes, encounters: [encounter], mons: [bonus] });
+    const without = buildRouteRows({ routes, encounters: [encounter], mons: [] });
+
+    expect(withBonus).toEqual(without);
   });
 });

@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { DEFAULT_RULES } from "@/domain/rules";
 import { blockedRouteIds, routeIdsOutOfTotals } from "@/game/route-only";
-import { buildRouteRows, type RouteRow } from "@/domain/route-rows";
+import { buildBonusRows, buildRouteRows, type RouteRow } from "@/domain/route-rows";
 import type { Mon, Route } from "@/domain/types";
 import { useSpeciesMany } from "@/game/pokeapi/queries";
 import { typesIn } from "@/game/pokeapi/resolve";
@@ -33,10 +33,13 @@ import {
   LogEncounterDialog,
   ResetEncounterDialog,
 } from "./lazy-dialogs";
+import { BonusCatches } from "./bonus-catches";
 import { COUNTER_CHIPS } from "./counter-chips";
 import { RouteCardList } from "./route-card-list";
 import {
+  filterBonusRows,
   filterRouteRows,
+  searchBonusRows,
   searchRouteRows,
   summariseRouteRows,
   type RouteFilterBucket,
@@ -181,6 +184,10 @@ export function RoutesScreen(): ReactNode {
   };
   const visibleRows = searchRouteRows(
     filterRouteRows(rows, { buckets: activeFilters, types }, typesOf),
+    search,
+  );
+  const bonusRows = searchBonusRows(
+    filterBonusRows(buildBonusRows({ routes, mons }), types, typesOf),
     search,
   );
   const counters = summariseRouteRows(rows.filter((row) => !outOfTotals.has(row.route.id)));
@@ -372,6 +379,10 @@ export function RoutesScreen(): ReactNode {
             />
           </div>
         </>
+      )}
+
+      {!loading && (
+        <BonusCatches rows={bonusRows} generation={generation} onEditMon={handleEditMon} />
       )}
 
       {logRoute && (
