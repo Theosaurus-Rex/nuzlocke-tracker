@@ -1,11 +1,12 @@
 # Nuzlocke Tracker
 
 A personal Pokémon Nuzlocke run tracker. Web app first, installable mobile app later.
-Single user — there is no multi-user story and no plan for one.
+Single user today. M7 adds optional accounts, sync and two-player Soul Link runs, designed in
+`docs/superpowers/specs/2026-12-18-accounts-sync-soul-link-design.md`.
 
 **Status: M0 to M3 done, M4 and M5 in progress, M6 not started.** The data model, storage
 adapter, app shell and every run screen are built, and Block Shadow is applied. M4 is progression
-and rules, M5 is polish, M6 is mobile packaging. See
+and rules, M5 is polish, M6 is mobile packaging, M7 is accounts and Soul Link. See
 `docs/superpowers/specs/2026-09-17-nuzlocke-scaffold-design.md` for the design this is built to;
 it is the source of truth for table shapes and the adapter interface.
 
@@ -97,7 +98,7 @@ nobody will notice; point at the command that prints the real number instead.
 | Drag & drop | `@dnd-kit/core` + `@dnd-kit/sortable` **v6 line** | **not** `@dnd-kit/react` (still 0.x), **not** react-dnd (stale), **not** Pragmatic DnD (touch reliability) |
 | Storage | Dexie / IndexedDB, behind an adapter interface | |
 | Mobile | Capacitor 8 + `capacitor-community/sqlite` — deferred to M6 | **not** Tauri Mobile, **not** Expo/RN |
-| Backend | **None.** | |
+| Backend | **None** until M7, then Supabase's free plan with our own sync | not Dexie Cloud or InstantDB (paid or a rewrite) |
 
 If you think one of these needs revisiting, say so once with your reasoning and move on.
 Do not quietly introduce an alternative.
@@ -125,6 +126,11 @@ them in sync. Do not add `baseUrl` to either — it is deprecated in TS 6 and re
 `paths` resolves relative to the tsconfig's own directory.
 
 ### Why no backend
+
+> **Superseded for M7, decided 2026-12-18.** Soul Link needs accounts, so M7 adds Supabase's
+> free plan with our own sync. Each run has one writer, which removes most of the conflict
+> resolution worry below. See `docs/superpowers/specs/2026-12-18-accounts-sync-soul-link-design.md`.
+> Until M7 lands, the app has no backend, and the reasoning below explains why it held until now.
 
 Runs are kilobytes and single-user, so they stay on the device. The app may need a connection
 to look up species and moves. A server turns runs into conflict resolution, which is the
