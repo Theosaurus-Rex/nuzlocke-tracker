@@ -13,6 +13,7 @@ import { routes } from "./routes";
 export const scarlet: GameData = {
   id: "scarlet",
   name: "Scarlet",
+  title: "Pokémon Scarlet",
   generation: 9,
   released: "2022-11-18",
   league: "Paldea League",
@@ -25,4 +26,5 @@ export const violet: GameData = {
   ...scarlet,
   id: "violet",
   name: "Violet",
+  title: "Pokémon Violet",
 };

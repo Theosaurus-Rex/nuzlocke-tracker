@@ -11,6 +11,7 @@ function makeGame(routes: RouteDef[]): GameData {
   return {
     id: "heartgold",
     name: "Test Game",
+    title: "Pokémon Test Game",
     generation: 4,
     released: "2009-09-12",
     routes,

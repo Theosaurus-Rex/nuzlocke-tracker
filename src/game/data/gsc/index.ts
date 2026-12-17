@@ -12,6 +12,7 @@ import { crystalRoutes, routes } from "./routes";
 export const gold: GameData = {
   id: "gold",
   name: "Gold",
+  title: "Pokémon Gold Version",
   generation: 2,
   // Japan release, per Bulbapedia's Pokémon Gold and Silver Versions page.
   released: "1999-11-21",
@@ -24,12 +25,14 @@ export const silver: GameData = {
   ...gold,
   id: "silver",
   name: "Silver",
+  title: "Pokémon Silver Version",
 };
 
 export const crystal: GameData = {
   ...gold,
   id: "crystal",
   name: "Crystal",
+  title: "Pokémon Crystal Version",
   // Japan release, per Bulbapedia's Pokémon Crystal Version page.
   released: "2000-12-14",
   routes: crystalRoutes,

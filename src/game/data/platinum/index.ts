@@ -9,6 +9,7 @@ import { routes } from "./routes";
 export const platinum: GameData = {
   id: "platinum",
   name: "Platinum",
+  title: "Pokémon Platinum Version",
   generation: 4,
   // Japan release, per Bulbapedia's Pokémon Platinum Version page.
   released: "2008-09-13",

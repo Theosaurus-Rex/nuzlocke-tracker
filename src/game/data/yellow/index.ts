@@ -9,6 +9,7 @@ import { routes } from "./routes";
 export const yellow: GameData = {
   id: "yellow",
   name: "Yellow",
+  title: "Pokémon Yellow Version",
   generation: 1,
   // Japan release, per Bulbapedia's Pokémon Yellow Version page.
   released: "1998-09-12",

@@ -12,6 +12,7 @@ import { routes } from "./routes";
 export const brilliantDiamond: GameData = {
   id: "brilliantdiamond",
   name: "Brilliant Diamond",
+  title: "Pokémon Brilliant Diamond",
   generation: 8,
   // Worldwide release, per Bulbapedia's Pokémon Brilliant Diamond and Shining Pearl page.
   released: "2021-11-19",
@@ -24,4 +25,5 @@ export const shiningPearl: GameData = {
   ...brilliantDiamond,
   id: "shiningpearl",
   name: "Shining Pearl",
+  title: "Pokémon Shining Pearl",
 };

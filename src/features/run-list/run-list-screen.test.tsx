@@ -405,6 +405,7 @@ describe("RunListScreen", () => {
       const card = (await screen.findByRole("heading", { name: "Silver Nuzlocke" })).closest("li")!;
       expect(within(card).getByText("complete")).toBeInTheDocument();
       expect(within(card).getByText(/champion · 1 badge/)).toBeInTheDocument();
+      expect(within(card).getByText(/^Pokémon HeartGold Version · /)).toBeInTheDocument();
       expect(within(card).queryByRole("button", { name: "Mark complete" })).not.toBeInTheDocument();
       expect(within(card).queryByRole("button", { name: "Mark failed" })).not.toBeInTheDocument();
     });

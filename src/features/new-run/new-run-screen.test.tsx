@@ -126,40 +126,40 @@ describe("NewRunScreen", () => {
 
     const options = await screen.findAllByRole("option");
     expect(options.map((option) => option.textContent)).toEqual([
-      "Red· Gen 1",
-      "Blue· Gen 1",
-      "Yellow· Gen 1",
-      "Gold· Gen 2",
-      "Silver· Gen 2",
-      "Crystal· Gen 2",
-      "Ruby· Gen 3",
-      "Sapphire· Gen 3",
-      "FireRed· Gen 3",
-      "LeafGreen· Gen 3",
-      "Emerald· Gen 3",
-      "Diamond· Gen 4",
-      "Pearl· Gen 4",
-      "Platinum· Gen 4",
-      "HeartGold· Gen 4",
-      "SoulSilver· Gen 4",
-      "Black· Gen 5",
-      "White· Gen 5",
-      "Black 2· Gen 5",
-      "White 2· Gen 5",
-      "X· Gen 6",
-      "Y· Gen 6",
-      "Omega Ruby· Gen 6",
-      "Alpha Sapphire· Gen 6",
-      "Sun· Gen 7",
-      "Moon· Gen 7",
-      "Ultra Sun· Gen 7",
-      "Ultra Moon· Gen 7",
-      "Sword· Gen 8",
-      "Shield· Gen 8",
-      "Brilliant Diamond· Gen 8",
-      "Shining Pearl· Gen 8",
-      "Scarlet· Gen 9",
-      "Violet· Gen 9",
+      "Pokémon Red Version· Gen 1",
+      "Pokémon Blue Version· Gen 1",
+      "Pokémon Yellow Version· Gen 1",
+      "Pokémon Gold Version· Gen 2",
+      "Pokémon Silver Version· Gen 2",
+      "Pokémon Crystal Version· Gen 2",
+      "Pokémon Ruby Version· Gen 3",
+      "Pokémon Sapphire Version· Gen 3",
+      "Pokémon FireRed Version· Gen 3",
+      "Pokémon LeafGreen Version· Gen 3",
+      "Pokémon Emerald Version· Gen 3",
+      "Pokémon Diamond Version· Gen 4",
+      "Pokémon Pearl Version· Gen 4",
+      "Pokémon Platinum Version· Gen 4",
+      "Pokémon HeartGold Version· Gen 4",
+      "Pokémon SoulSilver Version· Gen 4",
+      "Pokémon Black Version· Gen 5",
+      "Pokémon White Version· Gen 5",
+      "Pokémon Black Version 2· Gen 5",
+      "Pokémon White Version 2· Gen 5",
+      "Pokémon X· Gen 6",
+      "Pokémon Y· Gen 6",
+      "Pokémon Omega Ruby· Gen 6",
+      "Pokémon Alpha Sapphire· Gen 6",
+      "Pokémon Sun· Gen 7",
+      "Pokémon Moon· Gen 7",
+      "Pokémon Ultra Sun· Gen 7",
+      "Pokémon Ultra Moon· Gen 7",
+      "Pokémon Sword· Gen 8",
+      "Pokémon Shield· Gen 8",
+      "Pokémon Brilliant Diamond· Gen 8",
+      "Pokémon Shining Pearl· Gen 8",
+      "Pokémon Scarlet· Gen 9",
+      "Pokémon Violet· Gen 9",
     ]);
   });
 
@@ -183,8 +183,8 @@ describe("NewRunScreen", () => {
     await userEvent.clear(screen.getByLabelText("Game"));
     await userEvent.type(screen.getByLabelText("Game"), "silver");
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
-      "Silver· Gen 2",
-      "SoulSilver· Gen 4",
+      "Pokémon Silver Version· Gen 2",
+      "Pokémon SoulSilver Version· Gen 4",
     ]);
     await userEvent.click(screen.getByRole("option", { name: /SoulSilver/ }));
     await userEvent.click(screen.getByRole("button", { name: "Start run" }));
@@ -201,7 +201,7 @@ describe("NewRunScreen", () => {
     await userEvent.type(screen.getByLabelText("Run name"), "Keys");
     await userEvent.clear(screen.getByLabelText("Game"));
     await userEvent.type(screen.getByLabelText("Game"), "green{ArrowDown}{Enter}");
-    expect(screen.getByLabelText("Game")).toHaveValue("LeafGreen");
+    expect(screen.getByLabelText("Game")).toHaveValue("Pokémon LeafGreen Version");
     await userEvent.click(screen.getByRole("button", { name: "Start run" }));
 
     await waitFor(async () => {

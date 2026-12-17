@@ -12,6 +12,7 @@ import { moonRoutes, routes } from "./routes";
 export const sun: GameData = {
   id: "sun",
   name: "Sun",
+  title: "Pokémon Sun",
   generation: 7,
   // Japan release, per Bulbapedia's Pokémon Sun and Moon page.
   released: "2016-11-18",
@@ -24,5 +25,6 @@ export const moon: GameData = {
   ...sun,
   id: "moon",
   name: "Moon",
+  title: "Pokémon Moon",
   routes: moonRoutes,
 };

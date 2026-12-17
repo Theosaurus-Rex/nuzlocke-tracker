@@ -34,7 +34,7 @@ const TABS: readonly { status: RunStatus; label: string }[] = [
 ];
 
 function runSubtitle(run: Run, fightName: string | null, badges: number | null): string {
-  const parts: string[] = [GAMES[run.game].name];
+  const parts: string[] = [GAMES[run.game].title];
   if (run.rules.randomiser.enabled) {
     parts.push("randomised");
   }

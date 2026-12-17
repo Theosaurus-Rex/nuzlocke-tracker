@@ -12,6 +12,7 @@ import { routes } from "./routes";
 export const sword: GameData = {
   id: "sword",
   name: "Sword",
+  title: "Pokémon Sword",
   generation: 8,
   // Worldwide release, per Bulbapedia's Pokémon Sword and Shield page.
   released: "2019-11-15",
@@ -25,5 +26,6 @@ export const shield: GameData = {
   ...sword,
   id: "shield",
   name: "Shield",
+  title: "Pokémon Shield",
   fights: shieldFights,
 };

@@ -32,7 +32,7 @@ const FIRST_GAME_ID: GameId | "" = gamesInReleaseOrder()[0]?.id ?? "";
 
 function gameItem(id: GameId): { id: string; label: string; hint: string } {
   const game = GAMES[id];
-  return { id, label: game.name, hint: `· Gen ${String(game.generation)}` };
+  return { id, label: game.title, hint: `· Gen ${String(game.generation)}` };
 }
 
 function searchGameItems(query: string): { id: string; label: string; hint: string }[] {
@@ -44,7 +44,7 @@ function resolveGame(text: string): string {
 }
 
 function gameName(id: string): string {
-  return GAMES[id as GameId].name;
+  return GAMES[id as GameId].title;
 }
 
 const CLAUSE_LABELS: Record<ClauseField, string> = {

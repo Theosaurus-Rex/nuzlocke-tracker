@@ -110,8 +110,13 @@ describe("firered shape", () => {
     expect(firered.fights.every((f) => f.region === "kanto")).toBe(true);
   });
 
-  test("LeafGreen shares FireRed's data under its own id and name", () => {
-    expect(leafgreen).toEqual({ ...firered, id: "leafgreen", name: "LeafGreen" });
+  test("LeafGreen shares FireRed's data under its own id, name and title", () => {
+    expect(leafgreen).toEqual({
+      ...firered,
+      id: "leafgreen",
+      name: "LeafGreen",
+      title: "Pokémon LeafGreen Version",
+    });
   });
 });
 

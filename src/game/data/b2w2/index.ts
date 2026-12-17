@@ -12,6 +12,7 @@ import { routes } from "./routes";
 export const black2: GameData = {
   id: "black2",
   name: "Black 2",
+  title: "Pokémon Black Version 2",
   generation: 5,
   // Japan release, per Bulbapedia's Pokémon Black 2 and White 2 Versions page.
   released: "2012-06-23",
@@ -24,5 +25,6 @@ export const white2: GameData = {
   ...black2,
   id: "white2",
   name: "White 2",
+  title: "Pokémon White Version 2",
   fights: white2Fights,
 };

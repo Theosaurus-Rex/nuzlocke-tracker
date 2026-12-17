@@ -12,6 +12,7 @@ import { routes } from "./routes";
 export const red: GameData = {
   id: "red",
   name: "Red",
+  title: "Pokémon Red Version",
   generation: 1,
   // Japan release, per Bulbapedia's Pokémon Red and Green Versions page.
   released: "1996-02-27",
@@ -24,4 +25,5 @@ export const blue: GameData = {
   ...red,
   id: "blue",
   name: "Blue",
+  title: "Pokémon Blue Version",
 };

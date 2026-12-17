@@ -20,6 +20,12 @@ describe.each(Object.values(GAMES))("$id game data", (game) => {
     expect(new Date(game.released).toISOString().slice(0, 10)).toBe(game.released);
   });
 
+  test("has a non-empty full title distinct from every other game's", () => {
+    expect(game.title.trim()).not.toBe("");
+    const others = Object.values(GAMES).filter((other) => other.id !== game.id);
+    expect(others.map((other) => other.title)).not.toContain(game.title);
+  });
+
   test("registry key matches the game's own id", () => {
     expect(GAMES[game.id]).toBe(game);
   });

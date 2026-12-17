@@ -28,7 +28,7 @@ export function RunSwitcher({ runs, activeRunId, onSwitch }: RunSwitcherProps): 
 
   const activeRun = runs.find((run) => run.id === activeRunId);
   const subtitle = activeRun
-    ? GAMES[activeRun.game].name + (activeRun.rules.randomiser.enabled ? " · randomised" : "")
+    ? GAMES[activeRun.game].title + (activeRun.rules.randomiser.enabled ? " · randomised" : "")
     : null;
 
   return (

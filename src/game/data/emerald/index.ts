@@ -9,6 +9,7 @@ import { routes } from "./routes";
 export const emerald: GameData = {
   id: "emerald",
   name: "Emerald",
+  title: "Pokémon Emerald Version",
   generation: 3,
   // Japan release, per Bulbapedia's Pokémon Emerald page.
   released: "2004-09-16",
