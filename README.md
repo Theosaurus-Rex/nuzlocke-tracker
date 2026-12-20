@@ -124,9 +124,23 @@ Every commit in the history passes the whole gate.
 
 ### Running the native apps
 
-The iOS and Android apps are Capacitor shells around the same web build. Run `pnpm cap:sync`
-after any web change, then `pnpm cap:ios` or `pnpm cap:android` and press Run in the IDE with a
-simulator or emulator selected. From the command line, build the iOS app with
+The iOS and Android apps are Capacitor shells around the same web build. `pnpm build` alone
+does not reach them: run `pnpm cap:sync` after any web change.
+
+The quickest way to see the app is one command, which builds, installs and launches it. It asks
+which simulator or emulator to use.
+
+```bash
+pnpm cap:sync && npx cap run ios
+pnpm cap:sync && npx cap run android   # JDK 21 on JAVA_HOME
+```
+
+`pnpm cap:ios` and `pnpm cap:android` only open the project in Xcode or Android Studio. Press
+Run there with a simulator or emulator selected. If the app launches but no phone appears, the
+Simulator app is missing: open Xcode → Open Developer Tool → Simulator, or install the iOS
+platform under Xcode → Settings → Components.
+
+To build without launching, build the iOS app with
 `xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build`,
 and the Android app with `./gradlew assembleDebug` inside `android/` using JDK 21.
 
