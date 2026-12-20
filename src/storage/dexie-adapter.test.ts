@@ -113,3 +113,19 @@ describe("DexieAdapter upgrade to version 5", () => {
     }
   });
 });
+
+describe("DexieAdapter sync bookkeeping across a restart", () => {
+  it("keeps the cursor and the log after the database is closed and reopened", async () => {
+    const name = "nuzlocke-tracker-restart";
+    const first = createDexieAdapter(name);
+    await first.init();
+    await first.runs.put(makeRunDraft({ id: "r1" }));
+    await first.sync.setCursor("cursor-1");
+    (first as unknown as { db: Dexie }).db.close();
+
+    const second = createDexieAdapter(name);
+    await second.init();
+    expect(await second.sync.getCursor()).toBe("cursor-1");
+    expect((await second.sync.pending()).map(({ row }) => row.id)).toEqual(["r1"]);
+  });
+});

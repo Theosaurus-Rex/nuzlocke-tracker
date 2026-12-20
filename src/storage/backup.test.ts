@@ -979,6 +979,7 @@ function withFailingMonsPutMany(base: StorageAdapter): StorageAdapter {
     },
     deaths: base.deaths,
     fights: base.fights,
+    sync: base.sync,
     transaction: (fn) => base.transaction((tx) => fn(withFailingMonsPutMany(tx))),
     exportAll: () => base.exportAll(),
     clear: () => base.clear(),
