@@ -99,7 +99,7 @@ export function AppShell(): ReactNode {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen pt-[env(safe-area-inset-top)]">
       <TypeGlyphFilter />
       <nav
         aria-label="Sidebar navigation"
@@ -166,7 +166,7 @@ export function AppShell(): ReactNode {
 
       {/* Left margin clears the fixed sidebar on desktop, bottom padding clears the fixed tab
           bar on mobile. */}
-      <main className="min-h-screen bg-card pb-16 md:ml-56 md:pb-0">
+      <main className="min-h-screen bg-card pb-[calc(4rem+env(safe-area-inset-bottom))] md:ml-56 md:pb-0">
         {runId !== undefined && (
           <div className="border-b-[1.5px] border-border p-2 md:hidden">
             <RunSwitcher runs={runs} activeRunId={runId} onSwitch={handleSwitchRun} />
@@ -190,7 +190,7 @@ export function AppShell(): ReactNode {
 
       <nav
         aria-label="Tab bar navigation"
-        className="fixed inset-x-0 bottom-0 flex border-t-[1.5px] border-border bg-background md:hidden"
+        className="fixed inset-x-0 bottom-0 flex border-t-[1.5px] border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         {navItems.map((item) => (
           <NavLink

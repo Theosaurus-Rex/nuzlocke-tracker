@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: "Nuzlocke Tracker",
   webDir: "dist",
   ios: {
-    contentInset: "always",
+    contentInset: "never",
     backgroundColor: "#faf9f5",
   },
 };
