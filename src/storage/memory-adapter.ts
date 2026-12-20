@@ -9,6 +9,9 @@ import type { ExportBundle } from "@/domain/schema";
 import type {
   StorageAdapter,
   Repository,
+  Row,
+  SyncLog,
+  TableName,
   RunIndexedKey,
   RouteIndexedKey,
   EncounterIndexedKey,
@@ -25,6 +28,15 @@ interface Tables {
   mons: Map<string, Mon>;
   deaths: Map<string, Death>;
   fights: Map<string, Fight>;
+}
+
+interface SyncState {
+  log: Map<string, { table: TableName; id: string }>;
+  cursor: string | null;
+}
+
+function logKey(table: TableName, id: string): string {
+  return `${table}:${id}`;
 }
 
 function createTables(): Tables {
@@ -65,11 +77,16 @@ function live<T extends Timestamped>(row: T | undefined): T | undefined {
   return row && isLive(row) ? row : undefined;
 }
 
-function markAllDeleted<T extends Timestamped>(table: Map<string, T>): void {
+function markAllDeleted<T extends Timestamped>(
+  table: Map<string, T>,
+  name: TableName,
+  state: SyncState,
+): void {
   const now = new Date().toISOString();
   for (const [id, row] of table) {
     if (isLive(row)) {
       table.set(id, { ...row, deletedAt: now, updatedAt: now });
+      state.log.set(logKey(name, id), { table: name, id });
     }
   }
 }
@@ -80,7 +97,13 @@ function ownLive<T extends Timestamped>(table: Map<string, T>): T[] {
 
 function createRepository<T extends Timestamped, TIndexed extends keyof T>(
   table: Map<string, T>,
+  name: TableName,
+  state: SyncState,
 ): Repository<T, TIndexed> {
+  function logRow(id: string): void {
+    state.log.set(logKey(name, id), { table: name, id });
+  }
+
   function put(record: Draft<T>): Promise<T> {
     const id = record.id ?? crypto.randomUUID();
     const existing = table.get(id);
@@ -90,6 +113,7 @@ function createRepository<T extends Timestamped, TIndexed extends keyof T>(
     const ownerId = record.ownerId ?? existing?.ownerId ?? null;
     const next = { ...record, id, createdAt, updatedAt: now, ownerId, deletedAt: null } as T;
     table.set(id, next);
+    logRow(id);
     return Promise.resolve(next);
   }
 
@@ -124,6 +148,7 @@ function createRepository<T extends Timestamped, TIndexed extends keyof T>(
       if (existing && isLive(existing)) {
         const now = new Date().toISOString();
         table.set(id, { ...existing, deletedAt: now, updatedAt: now });
+        logRow(id);
       }
       return Promise.resolve();
     },
@@ -141,6 +166,7 @@ function createRepository<T extends Timestamped, TIndexed extends keyof T>(
       for (const row of rows) {
         const next = { ...row, ownerId: row.ownerId ?? null, deletedAt: row.deletedAt ?? null };
         table.set(next.id, next);
+        logRow(next.id);
         results.push(next);
       }
       return Promise.resolve(results);
@@ -148,8 +174,61 @@ function createRepository<T extends Timestamped, TIndexed extends keyof T>(
   };
 }
 
+function createSyncLog(tables: Tables, state: SyncState): SyncLog {
+  const tableMap = (name: TableName): Map<string, Row> => tables[name];
+
+  return {
+    pending() {
+      const rows: { table: TableName; row: Row }[] = [];
+      for (const { table, id } of state.log.values()) {
+        const row = tableMap(table).get(id);
+        if (row) {
+          rows.push({ table, row });
+        }
+      }
+      return Promise.resolve(rows);
+    },
+    confirmPush(sent) {
+      for (const { table, id, updatedAt } of sent) {
+        const row = tableMap(table).get(id);
+        if (row?.updatedAt !== updatedAt) {
+          continue;
+        }
+        state.log.delete(logKey(table, id));
+        if (row.deletedAt) {
+          tableMap(table).delete(id);
+        }
+      }
+      return Promise.resolve();
+    },
+    applyPull(table, rows) {
+      let written = 0;
+      for (const row of rows) {
+        const local = tableMap(table).get(row.id);
+        if (!local || row.updatedAt > local.updatedAt) {
+          tableMap(table).set(row.id, {
+            ...row,
+            ownerId: row.ownerId ?? null,
+            deletedAt: row.deletedAt ?? null,
+          });
+          written += 1;
+        }
+      }
+      return Promise.resolve(written);
+    },
+    getCursor() {
+      return Promise.resolve(state.cursor);
+    },
+    setCursor(cursor) {
+      state.cursor = cursor;
+      return Promise.resolve();
+    },
+  };
+}
+
 class MemoryStorageAdapter implements StorageAdapter {
   private readonly tables: Tables;
+  private readonly state: SyncState = { log: new Map(), cursor: null };
 
   readonly runs: Repository<Run, RunIndexedKey>;
   readonly routes: Repository<Route, RouteIndexedKey>;
@@ -157,15 +236,33 @@ class MemoryStorageAdapter implements StorageAdapter {
   readonly mons: Repository<Mon, MonIndexedKey>;
   readonly deaths: Repository<Death, DeathIndexedKey>;
   readonly fights: Repository<Fight, FightIndexedKey>;
+  readonly sync: SyncLog;
 
   constructor() {
     this.tables = createTables();
-    this.runs = createRepository<Run, RunIndexedKey>(this.tables.runs);
-    this.routes = createRepository<Route, RouteIndexedKey>(this.tables.routes);
-    this.encounters = createRepository<Encounter, EncounterIndexedKey>(this.tables.encounters);
-    this.mons = createRepository<Mon, MonIndexedKey>(this.tables.mons);
-    this.deaths = createRepository<Death, DeathIndexedKey>(this.tables.deaths);
-    this.fights = createRepository<Fight, FightIndexedKey>(this.tables.fights);
+    this.runs = createRepository<Run, RunIndexedKey>(this.tables.runs, "runs", this.state);
+    this.routes = createRepository<Route, RouteIndexedKey>(
+      this.tables.routes,
+      "routes",
+      this.state,
+    );
+    this.encounters = createRepository<Encounter, EncounterIndexedKey>(
+      this.tables.encounters,
+      "encounters",
+      this.state,
+    );
+    this.mons = createRepository<Mon, MonIndexedKey>(this.tables.mons, "mons", this.state);
+    this.deaths = createRepository<Death, DeathIndexedKey>(
+      this.tables.deaths,
+      "deaths",
+      this.state,
+    );
+    this.fights = createRepository<Fight, FightIndexedKey>(
+      this.tables.fights,
+      "fights",
+      this.state,
+    );
+    this.sync = createSyncLog(this.tables, this.state);
   }
 
   init(): Promise<void> {
@@ -174,6 +271,8 @@ class MemoryStorageAdapter implements StorageAdapter {
 
   async transaction<T>(fn: (tx: StorageAdapter) => Promise<T>): Promise<T> {
     const snapshot = cloneTables(this.tables);
+    const logSnapshot = new Map(this.state.log);
+    const cursorSnapshot = this.state.cursor;
     try {
       return await fn(this);
     } catch (error) {
@@ -183,6 +282,8 @@ class MemoryStorageAdapter implements StorageAdapter {
       restoreTable(this.tables.mons, snapshot.mons);
       restoreTable(this.tables.deaths, snapshot.deaths);
       restoreTable(this.tables.fights, snapshot.fights);
+      restoreTable(this.state.log, logSnapshot);
+      this.state.cursor = cursorSnapshot;
       throw error;
     }
   }
@@ -201,12 +302,12 @@ class MemoryStorageAdapter implements StorageAdapter {
   }
 
   clear(): Promise<void> {
-    markAllDeleted(this.tables.runs);
-    markAllDeleted(this.tables.routes);
-    markAllDeleted(this.tables.encounters);
-    markAllDeleted(this.tables.mons);
-    markAllDeleted(this.tables.deaths);
-    markAllDeleted(this.tables.fights);
+    markAllDeleted(this.tables.runs, "runs", this.state);
+    markAllDeleted(this.tables.routes, "routes", this.state);
+    markAllDeleted(this.tables.encounters, "encounters", this.state);
+    markAllDeleted(this.tables.mons, "mons", this.state);
+    markAllDeleted(this.tables.deaths, "deaths", this.state);
+    markAllDeleted(this.tables.fights, "fights", this.state);
     return Promise.resolve();
   }
 

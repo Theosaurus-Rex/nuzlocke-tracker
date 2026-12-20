@@ -627,5 +627,224 @@ export function runAdapterContractTests(
         expect((await adapter.runs.get("run-1"))?.deletedAt).toBeNull();
       });
     });
+
+    describe("sync log", () => {
+      const keys = async () =>
+        (await adapter.sync.pending()).map(({ table, row }) => `${table}:${row.id}`).sort();
+
+      it("starts empty", async () => {
+        expect(await adapter.sync.pending()).toEqual([]);
+      });
+
+      it("logs rows written by put and putMany", async () => {
+        await adapter.runs.put(makeRunDraft({ id: "r1" }));
+        await adapter.routes.putMany([
+          makeRouteDraft("r1", { id: "a" }),
+          makeRouteDraft("r1", { id: "b" }),
+        ]);
+        expect(await keys()).toEqual(["routes:a", "routes:b", "runs:r1"]);
+      });
+
+      it("logs rows written by restoreMany", async () => {
+        const run = await adapter.runs.put(makeRunDraft({ id: "r1" }));
+        await adapter.sync.confirmPush([{ table: "runs", id: "r1", updatedAt: run.updatedAt }]);
+        await adapter.runs.restoreMany([{ ...run, id: "r2" }]);
+        expect(await keys()).toEqual(["runs:r2"]);
+      });
+
+      it("keeps one entry per row and reports its current state", async () => {
+        await adapter.runs.put(makeRunDraft({ id: "r1", name: "First" }));
+        await tick();
+        const second = await adapter.runs.put({ id: "r1", ...makeRunDraft({ name: "Second" }) });
+        const pending = await adapter.sync.pending();
+        expect(pending).toHaveLength(1);
+        expect(pending[0]?.row).toEqual(second);
+      });
+
+      it("logs a delete and reports the marker", async () => {
+        const run = await adapter.runs.put(makeRunDraft({ id: "r1" }));
+        await adapter.sync.confirmPush([{ table: "runs", id: "r1", updatedAt: run.updatedAt }]);
+        expect(await adapter.sync.pending()).toEqual([]);
+        await tick();
+        await adapter.runs.delete("r1");
+        const pending = await adapter.sync.pending();
+        expect(pending).toHaveLength(1);
+        expect(pending[0]?.row.deletedAt).toEqual(expect.any(String));
+      });
+
+      it("logs every live row cleared", async () => {
+        await adapter.runs.put(makeRunDraft({ id: "r1" }));
+        await adapter.routes.put(makeRouteDraft("r1", { id: "a" }));
+        const pushed = await adapter.sync.pending();
+        await adapter.sync.confirmPush(
+          pushed.map(({ table, row }) => ({ table, id: row.id, updatedAt: row.updatedAt })),
+        );
+        await tick();
+        await adapter.clear();
+        expect(await keys()).toEqual(["routes:a", "runs:r1"]);
+      });
+
+      it("drops log entries when their transaction throws", async () => {
+        const run = await adapter.runs.put(makeRunDraft({ id: "r1" }));
+        await adapter.sync.confirmPush([{ table: "runs", id: "r1", updatedAt: run.updatedAt }]);
+        await expect(
+          adapter.transaction(async (tx) => {
+            await tx.runs.put({ ...run, name: "Edited" });
+            throw new Error("boom");
+          }),
+        ).rejects.toThrow("boom");
+        expect(await adapter.sync.pending()).toEqual([]);
+      });
+
+      it("keeps log entries when their transaction commits", async () => {
+        await adapter.transaction(async (tx) => {
+          await tx.runs.put(makeRunDraft({ id: "r1" }));
+        });
+        expect(await keys()).toEqual(["runs:r1"]);
+      });
+
+      it("is not part of the export", async () => {
+        await adapter.runs.put(makeRunDraft({ id: "r1" }));
+        expect(Object.keys(await adapter.exportAll()).sort()).toEqual([
+          "deaths",
+          "encounters",
+          "exportedAt",
+          "fights",
+          "mons",
+          "routes",
+          "runs",
+          "schemaVersion",
+        ]);
+      });
+
+      describe("confirmPush", () => {
+        it("clears the entry of a row that has not changed since", async () => {
+          const run = await adapter.runs.put(makeRunDraft({ id: "r1" }));
+          await adapter.sync.confirmPush([{ table: "runs", id: "r1", updatedAt: run.updatedAt }]);
+          expect(await adapter.sync.pending()).toEqual([]);
+          expect(await adapter.runs.get("r1")).toEqual(run);
+        });
+
+        it("keeps the entry of a row edited after it was sent", async () => {
+          const sent = await adapter.runs.put(makeRunDraft({ id: "r1" }));
+          await tick();
+          await adapter.runs.put({ id: "r1", ...makeRunDraft({ name: "Edited" }) });
+          await adapter.sync.confirmPush([{ table: "runs", id: "r1", updatedAt: sent.updatedAt }]);
+          expect(await keys()).toEqual(["runs:r1"]);
+        });
+
+        it("removes a confirmed delete marker from the table", async () => {
+          await adapter.runs.put(makeRunDraft({ id: "r1" }));
+          await tick();
+          await adapter.runs.delete("r1");
+          const [marker] = await adapter.sync.pending();
+          await adapter.sync.confirmPush([
+            { table: "runs", id: "r1", updatedAt: marker!.row.updatedAt },
+          ]);
+          expect(await adapter.sync.pending()).toEqual([]);
+          expect(await adapter.runs.getIncludingDeleted("r1")).toBeUndefined();
+        });
+
+        it("keeps a delete marker edited after it was sent", async () => {
+          const run = await adapter.runs.put(makeRunDraft({ id: "r1" }));
+          await tick();
+          await adapter.runs.delete("r1");
+          const [marker] = await adapter.sync.pending();
+          await tick();
+          await adapter.runs.put({ ...run, id: "r1" });
+          await adapter.sync.confirmPush([
+            { table: "runs", id: "r1", updatedAt: marker!.row.updatedAt },
+          ]);
+          expect(await adapter.runs.get("r1")).toBeDefined();
+          expect(await keys()).toEqual(["runs:r1"]);
+        });
+
+        it("does not purge a live row", async () => {
+          const run = await adapter.runs.put(makeRunDraft({ id: "r1" }));
+          await adapter.sync.confirmPush([{ table: "runs", id: "r1", updatedAt: run.updatedAt }]);
+          expect(await adapter.runs.getIncludingDeleted("r1")).toBeDefined();
+        });
+      });
+
+      describe("applyPull", () => {
+        it("writes a row with no local copy, verbatim and unlogged", async () => {
+          const source = await adapter.runs.put(makeRunDraft({ id: "r1" }));
+          const incoming = { ...source, id: "r2", updatedAt: "2030-01-01T00:00:00.000Z" };
+          await adapter.sync.confirmPush([
+            { table: "runs", id: "r1", updatedAt: source.updatedAt },
+          ]);
+          expect(await adapter.sync.applyPull("runs", [incoming])).toBe(1);
+          expect(await adapter.runs.get("r2")).toEqual(incoming);
+          expect(await adapter.sync.pending()).toEqual([]);
+        });
+
+        it("overwrites a strictly older local row and leaves its log entry alone", async () => {
+          const local = await adapter.runs.put(makeRunDraft({ id: "r1", name: "Local" }));
+          const incoming = {
+            ...local,
+            name: "Remote",
+            updatedAt: "2030-01-01T00:00:00.000Z",
+          };
+          expect(await adapter.sync.applyPull("runs", [incoming])).toBe(1);
+          expect(await adapter.runs.get("r1")).toEqual(incoming);
+          expect(await keys()).toEqual(["runs:r1"]);
+        });
+
+        it("does not log an overwritten row that was already confirmed", async () => {
+          const local = await adapter.runs.put(makeRunDraft({ id: "r1" }));
+          await adapter.sync.confirmPush([{ table: "runs", id: "r1", updatedAt: local.updatedAt }]);
+          await adapter.sync.applyPull("runs", [
+            { ...local, name: "Remote", updatedAt: "2030-01-01T00:00:00.000Z" },
+          ]);
+          expect(await adapter.sync.pending()).toEqual([]);
+        });
+
+        it("ignores a row with an equal updatedAt", async () => {
+          const local = await adapter.runs.put(makeRunDraft({ id: "r1", name: "Local" }));
+          expect(await adapter.sync.applyPull("runs", [{ ...local, name: "Remote" }])).toBe(0);
+          expect((await adapter.runs.get("r1"))?.name).toBe("Local");
+        });
+
+        it("ignores an older row", async () => {
+          const local = await adapter.runs.put(makeRunDraft({ id: "r1", name: "Local" }));
+          const stale = { ...local, name: "Remote", updatedAt: "2000-01-01T00:00:00.000Z" };
+          expect(await adapter.sync.applyPull("runs", [stale])).toBe(0);
+          expect((await adapter.runs.get("r1"))?.name).toBe("Local");
+          expect(await keys()).toEqual(["runs:r1"]);
+        });
+
+        it("applies a pulled delete marker", async () => {
+          const local = await adapter.runs.put(makeRunDraft({ id: "r1" }));
+          await adapter.sync.applyPull("runs", [
+            {
+              ...local,
+              deletedAt: "2030-01-01T00:00:00.000Z",
+              updatedAt: "2030-01-01T00:00:00.000Z",
+            },
+          ]);
+          expect(await adapter.runs.get("r1")).toBeUndefined();
+        });
+      });
+
+      describe("cursor", () => {
+        it("is null until set, then returns the last value set", async () => {
+          expect(await adapter.sync.getCursor()).toBeNull();
+          await adapter.sync.setCursor("a");
+          await adapter.sync.setCursor("b");
+          expect(await adapter.sync.getCursor()).toBe("b");
+        });
+
+        it("is not part of a rolled-back transaction", async () => {
+          await adapter.sync.setCursor("a");
+          await expect(
+            adapter.transaction(async (tx) => {
+              await tx.sync.setCursor("b");
+              throw new Error("boom");
+            }),
+          ).rejects.toThrow("boom");
+          expect(await adapter.sync.getCursor()).toBe("a");
+        });
+      });
+    });
   });
 }

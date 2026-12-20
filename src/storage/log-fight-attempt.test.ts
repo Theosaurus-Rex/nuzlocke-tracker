@@ -18,6 +18,7 @@ function withFailingFightsPut(base: StorageAdapter): StorageAdapter {
     mons: base.mons,
     deaths: base.deaths,
     fights: { ...base.fights, put: () => Promise.reject(new Error("simulated fight failure")) },
+    sync: base.sync,
     transaction: (fn) => base.transaction((tx) => fn(withFailingFightsPut(tx))),
     exportAll: () => base.exportAll(),
     clear: () => base.clear(),

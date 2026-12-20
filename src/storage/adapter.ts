@@ -7,6 +7,41 @@
 import type { Draft, Timestamped, Run, Route, Encounter, Mon, Death, Fight } from "@/domain/types";
 import type { ExportBundle } from "@/domain/schema";
 
+export type TableName = "runs" | "routes" | "encounters" | "mons" | "deaths" | "fights";
+export type Row = Run | Route | Encounter | Mon | Death | Fight;
+
+export interface PendingRow {
+  table: TableName;
+  row: Row;
+}
+
+export interface SentRow {
+  table: TableName;
+  id: string;
+  updatedAt: string;
+}
+
+/**
+ * Bookkeeping for sync. Every write through the adapter adds its rows to a log, in the same
+ * transaction as the write. The log and the cursor are never exported.
+ */
+export interface SyncLog {
+  /** Every logged row in its current state, delete markers included. */
+  pending(): Promise<PendingRow[]>;
+  /**
+   * Clears the log entry of each sent row whose `updatedAt` still matches what was sent. A
+   * confirmed delete marker is also removed from its table. A row edited since stays logged.
+   */
+  confirmPush(sent: SentRow[]): Promise<void>;
+  /**
+   * Writes pulled rows verbatim, only where they are strictly newer than the local row or there
+   * is none. Never adds to the log. Returns how many rows were written.
+   */
+  applyPull(table: TableName, rows: Row[]): Promise<number>;
+  getCursor(): Promise<string | null>;
+  setCursor(cursor: string): Promise<void>;
+}
+
 export type RunIndexedKey = "id" | "status";
 export type RouteIndexedKey = "id" | "runId";
 export type EncounterIndexedKey = "id" | "runId" | "routeId" | "monId";
@@ -51,6 +86,7 @@ export interface StorageAdapter {
   mons: Repository<Mon, MonIndexedKey>;
   deaths: Repository<Death, DeathIndexedKey>;
   fights: Repository<Fight, FightIndexedKey>;
+  sync: SyncLog;
 
   /**
    * Runs `fn` against a scoped adapter so nested writes join one transaction: everything written
