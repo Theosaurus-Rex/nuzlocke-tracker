@@ -185,7 +185,7 @@ const PLANS: Plan[] = [
       gender: "female",
       nature: "Calm",
       ability: "static",
-      moves: padMoveset(["tackle", "growl", "thundershock"]),
+      moves: padMoveset(["tackle", "growl", "thunder-shock"]),
     },
   },
   { route: 10, kind: "skipped", species: "rattata" },
