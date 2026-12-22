@@ -14,7 +14,7 @@ export function FightCardList({ sections, monsById, onLog, deaths }: FightListPr
   return (
     <div aria-label="Fights" role="group" className="border-b-[1.5px] border-border bg-card">
       {sections.map((section) => (
-        <section key={section.label} aria-label={section.label}>
+        <section key={section.rows[0]?.fight.id} aria-label={section.label}>
           <div className="border-y-[1.5px] border-border bg-muted px-3 py-2">
             <Typography as="span" variant="eyebrow" tone="ink">
               {section.label}

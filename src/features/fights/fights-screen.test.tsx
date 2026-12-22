@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router";
 
 import { GAMES } from "@/game/registry";
@@ -9,6 +9,7 @@ import { DEFAULT_RULES } from "@/domain/rules";
 import type { Fight, Rules } from "@/domain/types";
 import type { StorageAdapter } from "@/storage/adapter";
 import { createMemoryAdapter } from "@/storage/memory-adapter";
+import { persistCreateRun } from "@/storage/mutations";
 import { StorageProvider } from "@/storage/storage-context";
 
 import { FightsScreen } from "./fights-screen";
@@ -128,6 +129,21 @@ function rowFor(table: { element: HTMLElement }, text: string): HTMLElement {
 }
 
 describe("FightsScreen", () => {
+  it("keeps both Hoenn sections apart in an Emerald run, where Steven follows the league", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const adapter = createMemoryAdapter();
+      const run = await persistCreateRun(adapter, { name: "Hoenn", game: "emerald" });
+      renderScreen(adapter, run.id);
+
+      const table = await findTable();
+      expect(table.getAllByRole("columnheader", { name: "Hoenn" })).toHaveLength(2);
+      expect(consoleError).not.toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
   it("lists the sections in order with their headers", async () => {
     const adapter = createMemoryAdapter();
     const { run } = await seed(adapter);

@@ -33,7 +33,7 @@ export function FightTable({ sections, monsById, onLog, deaths }: FightListProps
         </tr>
       </thead>
       {sections.map((section) => (
-        <tbody key={section.label}>
+        <tbody key={section.rows[0]?.fight.id}>
           <tr className="border-y-[1.5px] border-border bg-muted">
             <th colSpan={4} scope="colgroup" className="px-3 py-2 text-left">
               <Typography as="span" variant="eyebrow" tone="ink">
